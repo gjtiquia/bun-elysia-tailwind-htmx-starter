@@ -1,5 +1,6 @@
 import { expect, onTestFinished, spyOn, test } from "bun:test";
 import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { createTestDirectory } from "../../../tests/support/test-directory";
 import { createTestDatabaseAsync } from "../../../tests/support/test-database";
 import { createLocalStorage } from "../../storage/local";
@@ -27,7 +28,7 @@ test("a storage failure preserves the cause and skips the metadata insert", asyn
     const cause = new Error("storage unavailable");
     const storage = {
         file() {
-            throw cause;
+            return { data: null, error: cause };
         },
     };
 
@@ -45,7 +46,7 @@ test("a failed write never deletes the destination", async () => {
         deleted = true;
     };
 
-    const storage = { file: () => destination };
+    const storage = { file: () => ({ data: destination, error: null }) };
     const { data, error } = await uploadImageAsync(db, storage, file);
     expect(data).toBeNull();
     expect(error).toBeInstanceOf(Error);
@@ -74,15 +75,13 @@ test("a failed metadata insert removes the new file, not earlier uploads", async
 test("cleanup failure is logged without replacing the database failure", async () => {
     const db = await setupAsync();
     await db.$client.execute("PRAGMA query_only = ON");
-    const destination = createLocalStorage(createTestDirectory()).file(
-        "pixel.png",
-    );
+    const destination = Bun.file(join(createTestDirectory(), "pixel.png"));
     const cleanupError = new Error("delete failed");
     destination.delete = () => {
         throw cleanupError;
     };
 
-    const storage = { file: () => destination };
+    const storage = { file: () => ({ data: destination, error: null }) };
     using log = spyOn(console, "error").mockImplementation(() => {});
     const { error } = await uploadImageAsync(db, storage, file);
     expect(error).toMatchObject({ cause: { code: "SQLITE_READONLY" } });

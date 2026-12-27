@@ -31,7 +31,8 @@ By default the server uses the Git revision, or a startup timestamp without a co
 Use a [safe filename](../src/storage/file-key.ts) as the key, not a path or an uploaded display name.
 Local and S3 storage accept any file type. The [images feature](../src/features/images/image-format.ts) validates images.
 
-`storage.file(key)` returns a native Bun file. [Why not a storage library?](experiments/storage-abstractions.md)
+`storage.file(key)` returns a `Result`. Check `error` before using the native `BunFile` or `S3File` in `data`.
+[Why not a storage library?](experiments/storage-abstractions.md)
 See [file operations](../src/storage/local.test.ts) and [S3 signing](../src/storage/s3.test.ts).
 Open a fresh handle after deletion because Bun can cache an earlier `exists()` result.
 

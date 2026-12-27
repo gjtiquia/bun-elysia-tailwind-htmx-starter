@@ -53,32 +53,31 @@ function initImagePreview() {
     }
     const preview = target.form?.querySelector("[data-js-image-preview-output]");
     const image = preview?.querySelector("img");
-    const error = target.form?.querySelector('[role="alert"]');
-    if (!preview || !image || !error)
+    const errorElement = target.form?.querySelector('[role="alert"]');
+    if (!preview || !image || !errorElement)
       return;
     preview.hidden = true;
     image.removeAttribute("src");
-    error.hidden = true;
+    errorElement.hidden = true;
     const file = target.files?.[0];
     if (!file)
       return;
-    error.textContent = "Choose a valid PNG, JPEG or WebP.";
+    errorElement.textContent = "Choose a valid PNG, JPEG or WebP.";
     if (!/\.(png|jpe?g|webp)$/i.test(file.name)) {
-      error.hidden = false;
+      errorElement.hidden = false;
       return;
     }
     const url = URL.createObjectURL(file);
     image.src = url;
-    try {
-      await image.decode();
-      if (image.src === url)
-        preview.hidden = false;
-    } catch {
-      if (image.src === url)
-        error.hidden = false;
-    } finally {
-      URL.revokeObjectURL(url);
+    const { error } = await tryCatchAsync(() => image.decode());
+    URL.revokeObjectURL(url);
+    if (image.src !== url)
+      return;
+    if (error) {
+      errorElement.hidden = false;
+      return;
     }
+    preview.hidden = false;
   });
 }
 

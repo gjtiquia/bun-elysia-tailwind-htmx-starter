@@ -24,7 +24,13 @@ export async function GET(
         return new Response(null, { status: 404 });
     }
 
-    return fileResponseAsync(storage.file(key), {
+    const { data: file, error } = storage.file(key);
+    if (error) {
+        console.error("Failed to open image", error);
+        return new Response(null, { status: 500 });
+    }
+
+    return fileResponseAsync(file, {
         disposition,
         signedUrlExpiresInSeconds,
     });

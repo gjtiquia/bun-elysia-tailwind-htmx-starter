@@ -13,7 +13,9 @@ export async function fileResponseAsync(
     const filename = basename(file.name!);
     const contentDisposition = `${options.disposition}; filename="${filename}"`;
 
-    if ("presign" in file) {
+    // S3 can serve the file directly through a temporary signed URL.
+    const isS3File = "presign" in file;
+    if (isS3File) {
         const url = file.presign({
             expiresIn: options.signedUrlExpiresInSeconds,
             contentDisposition,

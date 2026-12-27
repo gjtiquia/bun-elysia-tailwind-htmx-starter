@@ -42,7 +42,9 @@ test("unknown and malformed image IDs return 404 for display and download", asyn
 test("image IDs must be decimal digits, even when other formats would convert to an existing ID", async () => {
     const { app, db, storage } = await createTestAppAsync();
     const filename = `${crypto.randomUUID()}.png`;
-    await storage.file(filename).write(Bun.file("tests/fixtures/pixel.png"));
+    const { data: file, error } = storage.file(filename);
+    if (error) throw error;
+    await file.write(Bun.file("tests/fixtures/pixel.png"));
     await db.insert(imagesTable).values({
         id: 1,
         filename,
@@ -59,10 +61,33 @@ test("image IDs must be decimal digits, even when other formats would convert to
     }
 });
 
+test("a storage failure is logged without exposing it to the browser", async () => {
+    const { app, db, storage } = await createTestAppAsync();
+    await db.insert(imagesTable).values({
+        id: 1,
+        filename: `${crypto.randomUUID()}.png`,
+        originalFilename: "pixel.png",
+        createdAt: new Date(0),
+        lastModifiedAt: new Date(0),
+    });
+
+    const error = new Error("storage unavailable");
+    storage.file = () => ({ data: null, error });
+    using log = spyOn(console, "error").mockImplementation(() => {});
+    const response = await app.handle(
+        new Request("http://localhost/api/images/1"),
+    );
+    expect(response.status).toBe(500);
+    expect(await response.text()).not.toContain(error.message);
+    expect(log).toHaveBeenCalledWith("Failed to open image", error);
+});
+
 test("image routes never serve unrelated storage keys", async () => {
     const { app, db, storage } = await createTestAppAsync();
     const filename = `${crypto.randomUUID()}.html`;
-    await storage.file(filename).write("<h1>Not an image</h1>");
+    const { data: file, error } = storage.file(filename);
+    if (error) throw error;
+    await file.write("<h1>Not an image</h1>");
     await db.insert(imagesTable).values({
         filename,
         originalFilename: filename,

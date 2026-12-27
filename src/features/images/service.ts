@@ -37,13 +37,14 @@ export async function uploadImageAsync(
         return { data: null, error: "invalid-image" };
     }
 
-    let uploadedFile: BunFile | S3File | undefined;
+    const filename = `${crypto.randomUUID()}.${extension}`;
+    const { data: destination, error: fileError } = storage.file(filename);
+    if (fileError) return { data: null, error: fileError };
+
+    let written = false;
     const { data: image, error } = await tryCatchAsync(async () => {
-        const filename = `${crypto.randomUUID()}.${extension}`;
-        const destination = storage.file(filename);
         await Bun.write(destination, file);
-        // Only a completed write needs cleanup if the metadata insert fails.
-        uploadedFile = destination;
+        written = true;
 
         const now = new Date();
         const [image] = await db
@@ -60,8 +61,8 @@ export async function uploadImageAsync(
     });
 
     if (error) {
-        if (uploadedFile) {
-            await cleanupFailedUploadAsync(uploadedFile);
+        if (written) {
+            await cleanupFailedUploadAsync(destination);
         }
         return { data: null, error };
     }

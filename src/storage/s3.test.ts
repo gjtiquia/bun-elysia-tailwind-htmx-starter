@@ -13,7 +13,8 @@ const storage = createS3Storage({
 test.each(["inline", "attachment"] as const)(
     "presigns a short-lived %s redirect without contacting S3",
     async (disposition) => {
-        const file = storage.file("photo.jpg");
+        const { data: file, error } = storage.file("photo.jpg");
+        if (error) throw error;
         const response = await fileResponseAsync(file, {
             disposition,
             signedUrlExpiresInSeconds: 120,
@@ -37,5 +38,7 @@ test.each(["inline", "attachment"] as const)(
 );
 
 test("rejects traversal before signing an S3 key", () => {
-    expect(() => storage.file("../notes.txt")).toThrow("Invalid storage key");
+    const { data, error } = storage.file("../notes.txt");
+    expect(data).toBeNull();
+    expect(error?.message).toBe("Invalid storage key");
 });
