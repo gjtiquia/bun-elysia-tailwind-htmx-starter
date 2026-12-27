@@ -4,6 +4,26 @@ For setup and commands see the [README](../README.md). To add or remove a featur
 
 For comparisons and past results, see [experiments](experiments/README.md).
 
+## Before review
+
+Use `bun test` while iterating. Run `bun run check` before review and the separate [browser tests](#test-storage) for UI.
+Run `bun run lint` for the [source check](../scripts/verify-typescript-sources/index.ts) and [ESLint](../eslint.config.ts).
+Use TypeScript for root scripts, config and code under `src/`, `scripts/`, `eslint/` and `tests/`, including the tools themselves.
+Only the generated browser bundle and vendored HTMX are exempt from the JavaScript file check.
+Run `bun run test:tools` for the separate tooling suite. To focus on one behavior, add `-t "dropped Results"`.
+Each command lives under `scripts/<command>/` with an `index.ts`. ESLint policies live under `eslint/<concern>/`.
+Give each custom rule a `<rule-id>.rule.ts` file and a sibling `<rule-id>.test.ts`.
+[Bun](../bunfig.toml) skips these folders during `bun test`. The tooling command searches both recursively.
+[Why the tests moved](experiments/tool-ownership.md)
+
+Before extracting or moving code, run `bun run inspect GalleryItem` or pass a path like `src/features/images`.
+The [report](../scripts/inspect-consumers/index.ts) searches the original declaration's path or name, not import aliases.
+Use `src/` for application exports or `eslint/` and `scripts/` for tooling.
+It counts distinct external files and shows reference counts, local use, tests and type-only consumers separately.
+Without a search it shows uses between feature folders and single-consumer exports in `lib/`, `shared/` or `model.ts`.
+One consumer is a reason to look, not a reason to inline. A route, component or independently testable rule can still belong apart.
+See [what the checks miss](experiments/engineering-feedback.md).
+
 ## Database
 
 Drizzle uses libSQL with a local SQLite file. Set `DB_FILE_NAME` to a path, not a URL.

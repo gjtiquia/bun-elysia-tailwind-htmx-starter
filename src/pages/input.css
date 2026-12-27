@@ -1,2 +1,6 @@
 @import "tailwindcss";
 @source not "../../.agents/skills/**/*.md";
+@source not "../../docs/experiments";
+@source not "../../scripts";
+@source not "../../eslint.config.ts";
+@source not "../../eslint";

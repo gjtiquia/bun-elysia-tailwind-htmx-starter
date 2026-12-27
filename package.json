@@ -10,6 +10,10 @@
         "build": "tsc --noEmit && bun run build:tailwind && bun run build:scripts",
         "build:tailwind": "tailwindcss -i ./src/pages/input.css -o ./src/pages/public/styles.css",
         "build:scripts": "bun build ./src/pages/scripts/index.ts --outdir ./src/pages/public/",
+        "lint": "bun scripts/verify-typescript-sources/index.ts && eslint src tests scripts eslint \"*.{ts,tsx,mts,cts}\"",
+        "inspect": "bun scripts/inspect-consumers/index.ts",
+        "check": "bun run lint && bun test && bun run build && bun run test:tools",
+        "test:tools": "bun test --path-ignore-patterns=\"\" ./eslint ./scripts",
         "test:browser": "bun run build && playwright test",
         "test:s3": "BROWSER_TEST_S3=1 bun run test:browser",
         "db:push": "drizzle-kit push",
@@ -28,12 +32,17 @@
         "@playwright/test": "1.61.0",
         "@tailwindcss/cli": "^4.3.3",
         "@types/bun": "^1.4.2",
+        "@typescript-eslint/utils": "^8.77.0",
         "bun-types": "latest",
         "concurrently": "^10.0.4",
         "emulates": "1.9.1",
+        "eslint": "^10.17.0",
+        "jiti": "^2.7.0",
         "prettier": "^3.9.6",
         "prettier-plugin-tailwindcss": "^0.8.1",
-        "tailwindcss": "^4.3.3"
+        "tailwindcss": "^4.3.3",
+        "typescript": "5.9.3",
+        "typescript-eslint": "^8.77.0"
     }
 }
 

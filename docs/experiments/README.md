@@ -2,6 +2,9 @@
 
 Read these before repeating a comparison. They record what we tried, not requirements for every project.
 
+- [Tool ownership](tool-ownership.md): did moving tests beside commands and rules reduce unrelated edits?
+- [Feature extensions](agent-extensions.md): did new checks change what fresh agents submitted?
+- [Engineering feedback](engineering-feedback.md): which review corrections can tools and examples prevent?
 - [Happy DOM](happy-dom.md): which browser checks could run faster without Chromium?
 - [S3 emulators](s3-emulators.md): what does the local S3 suite prove, and why doesn't it require Docker?
 - [SQLite drivers](sqlite-drivers.md): which transaction callbacks roll back after an awaited write?

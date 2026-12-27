@@ -29,6 +29,20 @@ test("prepare rows in parallel, then write them with one bulk insert", async () 
     ]);
 });
 
+test("a duplicate ID fails without changing the existing row", async () => {
+    const db = await setupAsync();
+    await db.insert(counterTable).values({ id: 1, count: 5 });
+
+    // Drizzle queries are awaitable. No .run() is needed inside tryCatchAsync either.
+    const { error } = await tryCatchAsync(() =>
+        db.insert(counterTable).values({ id: 1, count: 10 }),
+    );
+    expect(error).toMatchObject({ cause: { code: "SQLITE_CONSTRAINT" } });
+
+    const rows = await db.select().from(counterTable);
+    expect(rows).toEqual([{ id: 1, count: 5 }]);
+});
+
 test("use Promise.all for independent database reads", async () => {
     const db = await setupAsync();
     await db.insert(counterTable).values([

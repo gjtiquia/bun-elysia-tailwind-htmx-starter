@@ -32,8 +32,14 @@ bun run dev
 # typecheck and generate build artifacts
 bun run build
 
-# run fast tests
+# run fast application tests
 bun test
+
+# run ESLint rule and script tests
+bun run test:tools
+
+# check before review (lint, tests, build, tooling fixtures)
+bun run check
 
 # run browser tests (install Chromium once)
 bunx playwright install chromium

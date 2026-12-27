@@ -98,4 +98,5 @@ If another checkout is using the browser test port, run `BROWSER_TEST_PORT=4180 
 
 Remove its page, navigation link, home page description, route registrations and handlers, feature folder and browser initializer.
 Remove the corresponding HTTP and browser tests.
-Remove its table only if you no longer need the data. The storage adapters don't depend on the gallery.
+Before dropping the counter table, give the [transaction examples](../src/db/db.test.ts) another table to exercise.
+Remove an example table only if you no longer need the data. The storage adapters don't depend on the gallery.

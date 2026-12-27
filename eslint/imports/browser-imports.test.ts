@@ -1,0 +1,26 @@
+import { expect, test } from "bun:test";
+import { lintSourceAsync } from "../lint-source";
+
+test.each(["index.ts", "index.mts"])(
+    "browser scripts allow type imports but not server code in %s",
+    async (name) => {
+        const messages = await lintSourceAsync(
+            `src/pages/scripts/${name}`,
+            `
+        import type { Database } from "../../db";
+        import "../../db/schema";
+        import "../../storage";
+        import "drizzle-orm";
+        import "node:fs";
+        import "../../features/b/service";
+    `,
+        );
+        expect(messages.map((message) => message.line)).toEqual([
+            3, 4, 5, 6, 7,
+        ]);
+        for (const message of messages)
+            expect(message.ruleId).toBe(
+                "@typescript-eslint/no-restricted-imports",
+            );
+    },
+);

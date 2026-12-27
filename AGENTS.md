@@ -5,12 +5,16 @@
 - For HTMX 4, see [markup](.agents/skills/htmx-guidance/SKILL.md) and [debugging](.agents/skills/htmx-debugging/SKILL.md).
 - For Drizzle queries, transactions or `Promise.all` with SQLite, follow [db.test.ts](src/db/db.test.ts).
 - For failures, see [error handling](docs/architecture.md#error-handling) and [examples](src/lib/try-catch.test.ts).
-  Avoid `return tryCatchAsync(...)`. Name the result, return early on error and leave success last.
+- For scripts, ESLint rules and their separate test suite, follow [tooling](docs/README.md#before-review).
+- Before moving or sharing code, use `bun run inspect <name>` to see which files actually use an export.
 - For schema or storage changes, check the [development guide](docs/README.md).
   Never apply schema changes to a contributor's database or use live cloud credentials for tests.
+- Preserve existing safeguards. Flag missing product decisions such as upload limits instead of inventing a default.
 - For a changed workflow, new term or design decision, check [where to write](docs/README.md#where-to-write).
 
-Run `bun test` and `bun run build`. Edit JS and CSS sources, not the generated files in `src/pages/public/`.
-Include regenerated assets with their source changes.
+Run `bun run check` (lint, fast tests, build and tooling fixtures).
+Edit JS and CSS sources, not generated files in `src/pages/public/`. Include regenerated assets with their source changes.
 For UI changes, run `bun run test:browser` and try the interaction at relevant viewport sizes, including after a swap.
+For a single-item change, [test that an unaffected row stays mounted](tests/browser/images.browser.ts).
+Keep unsaved input outside the swap. Refresh a list when its membership or ordering needs recomputing.
 See [setup](README.md#setup) for prerequisites.

@@ -1,0 +1,3 @@
+[test]
+# Keep tooling dependencies out of the fast application suite. See test:tools.
+pathIgnorePatterns = ["eslint/**", "scripts/**"]
