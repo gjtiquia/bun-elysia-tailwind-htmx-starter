@@ -16,24 +16,24 @@ export type Failure<E> = {
 export type Result<T, E = Error> = Success<T> | Failure<E>;
 
 // Main wrapper function
-export async function tryCatchAsync<T, E = Error>(
-    promise: Promise<T>,
-): Promise<Result<T, E>> {
+export async function tryCatchAsync<T>(
+    fn: () => Promise<T>,
+): Promise<Result<T>> {
     try {
-        const data = await promise;
+        const data = await fn();
         return { data, error: null };
     } catch (error) {
-        return { data: null, error: toError(error) as E };
+        return { data: null, error: toError(error) };
     }
 }
 
 // (GJ): Synchronous version of the wrapper function
-export function tryCatchSync<T, E = Error>(fn: () => T): Result<T, E> {
+export function tryCatchSync<T>(fn: () => T): Result<T> {
     try {
         const data = fn();
         return { data, error: null };
     } catch (error) {
-        return { data: null, error: toError(error) as E };
+        return { data: null, error: toError(error) };
     }
 }
 

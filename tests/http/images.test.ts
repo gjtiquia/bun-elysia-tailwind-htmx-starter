@@ -39,6 +39,26 @@ test("unknown and malformed image IDs return 404 for display and download", asyn
     }
 });
 
+test("image IDs must be decimal digits, even when other formats would convert to an existing ID", async () => {
+    const { app, db, storage } = await createTestAppAsync();
+    const filename = `${crypto.randomUUID()}.png`;
+    await storage.file(filename).write(Bun.file("tests/fixtures/pixel.png"));
+    await db.insert(imagesTable).values({
+        id: 1,
+        filename,
+        originalFilename: "pixel.png",
+        createdAt: new Date(0),
+        lastModifiedAt: new Date(0),
+    });
+
+    for (const id of ["1e0", "1.0", "0x1"]) {
+        const response = await app.handle(
+            new Request(`http://localhost/api/images/${id}`),
+        );
+        expect(response.status).toBe(404);
+    }
+});
+
 test("image routes never serve unrelated storage keys", async () => {
     const { app, db, storage } = await createTestAppAsync();
     const filename = `${crypto.randomUUID()}.html`;

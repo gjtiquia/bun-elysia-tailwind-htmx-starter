@@ -1,7 +1,7 @@
 // src/lib/try-catch.ts
-async function tryCatchAsync(promise) {
+async function tryCatchAsync(fn) {
   try {
-    const data = await promise;
+    const data = await fn();
     return { data, error: null };
   } catch (error) {
     return { data: null, error: toError(error) };
@@ -23,17 +23,26 @@ function initFetchCount() {
   button.addEventListener("click", async () => {
     button.disabled = true;
     output.textContent = "Fetching JSON…";
-    const { data, error } = await tryCatchAsync(fetchCountAsync());
+    const { data, error } = await fetchCountAsync();
     output.textContent = error ? "Could not fetch the count." : data;
     button.disabled = false;
   });
 }
 async function fetchCountAsync() {
-  const response = await fetch("/api/count", { cache: "no-store" });
+  const { data: response, error } = await tryCatchAsync(() => fetch("/api/count", { cache: "no-store" }));
+  if (error)
+    return { data: null, error };
   if (!response.ok) {
-    throw new Error(`Count request failed with HTTP ${response.status}.`);
+    const error = new Error(`Count request failed with HTTP ${response.status}.`);
+    return { data: null, error };
   }
-  return JSON.stringify(await response.json());
+  const { data: count, error: parseError } = await tryCatchAsync(async () => {
+    const body = await response.json();
+    return JSON.stringify(body);
+  });
+  if (parseError)
+    return { data: null, error: parseError };
+  return { data: count, error: null };
 }
 
 // src/features/images/scripts/image-preview.ts

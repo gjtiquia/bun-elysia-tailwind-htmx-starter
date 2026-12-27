@@ -2,6 +2,7 @@ import { expect, onTestFinished, test } from "bun:test";
 import { desc, eq } from "drizzle-orm";
 import { createTestDatabaseAsync } from "../../tests/support/test-database";
 import { createTestDirectory } from "../../tests/support/test-directory";
+import { tryCatchAsync } from "../lib/try-catch";
 import type { Database } from "./index";
 import { counterTable } from "./schema";
 
@@ -76,17 +77,32 @@ test("await related writes inside one transaction; other readers see only commit
     ]);
 });
 
-test("throwing after awaited writes rolls back the whole transaction", async () => {
+test("returning an error value from the callback still commits earlier writes", async () => {
+    const db = await setupAsync();
+
+    const result = await db.transaction(async (tx) => {
+        await tx.insert(counterTable).values({ id: 1, count: 10 });
+        return { data: null, error: new Error("cancel changes") };
+    });
+
+    expect(result.error.message).toBe("cancel changes");
+    expect(await db.select().from(counterTable)).toEqual([
+        { id: 1, count: 10 },
+    ]);
+});
+
+test("throw inside the transaction for rollback, then handle the error outside", async () => {
     const db = await setupAsync();
     await db.insert(counterTable).values({ id: 1, count: 10 });
 
-    const transaction = db.transaction(async (tx) => {
-        await tx.delete(counterTable).where(eq(counterTable.id, 1));
-        await tx.insert(counterTable).values({ id: 2, count: 3 });
-        throw new Error("cancel changes");
-    });
-
-    await expect(transaction).rejects.toThrow("cancel changes");
+    const { error } = await tryCatchAsync(() =>
+        db.transaction(async (tx) => {
+            await tx.delete(counterTable).where(eq(counterTable.id, 1));
+            await tx.insert(counterTable).values({ id: 2, count: 3 });
+            throw new Error("cancel changes");
+        }),
+    );
+    expect(error?.message).toBe("cancel changes");
     expect(await db.select().from(counterTable)).toEqual([
         { id: 1, count: 10 },
     ]);

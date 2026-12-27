@@ -1,6 +1,8 @@
+import type { BunFile, S3File } from "bun";
 import { desc, eq } from "drizzle-orm";
 import type { Database } from "../../db";
 import { imagesTable } from "../../db/schema";
+import { tryCatchAsync, type Result } from "../../lib/try-catch";
 import { deleteIfExistsAsync, type Storage } from "../../storage";
 import { imageExtensionAsync } from "./image-format";
 
@@ -23,22 +25,27 @@ export async function listImagesAsync(db: Database) {
     return images;
 }
 
+type UploadImageError = "invalid-image" | Error;
+
 export async function uploadImageAsync(
     db: Database,
     storage: Storage,
     file: File,
-) {
+): Promise<Result<typeof imagesTable.$inferSelect, UploadImageError>> {
     const extension = await imageExtensionAsync(file);
     if (!extension) {
-        return "Choose a valid PNG, JPEG or WebP.";
+        return { data: null, error: "invalid-image" };
     }
 
-    const filename = `${crypto.randomUUID()}.${extension}`;
-    const destination = storage.file(filename);
-    await Bun.write(destination, file);
+    let uploadedFile: BunFile | S3File | undefined;
+    const { data: image, error } = await tryCatchAsync(async () => {
+        const filename = `${crypto.randomUUID()}.${extension}`;
+        const destination = storage.file(filename);
+        await Bun.write(destination, file);
+        // Only a completed write needs cleanup if the metadata insert fails.
+        uploadedFile = destination;
 
-    const now = new Date();
-    try {
+        const now = new Date();
         const [image] = await db
             .insert(imagesTable)
             .values({
@@ -50,9 +57,22 @@ export async function uploadImageAsync(
             .returning();
 
         return image;
-    } catch (error) {
-        await deleteIfExistsAsync(destination);
-        throw error;
+    });
+
+    if (error) {
+        if (uploadedFile) {
+            await cleanupFailedUploadAsync(uploadedFile);
+        }
+        return { data: null, error };
+    }
+
+    return { data: image, error: null };
+}
+
+async function cleanupFailedUploadAsync(file: BunFile | S3File) {
+    const error = await deleteIfExistsAsync(file);
+    if (error) {
+        console.error("Failed to clean up uploaded file", error);
     }
 }
 

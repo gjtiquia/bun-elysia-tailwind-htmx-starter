@@ -9,7 +9,9 @@ const template = buildTemplate();
 export async function createTestDatabaseAsync(directory: string) {
     const filename = join(directory, "test.sqlite");
     writeFileSync(filename, template);
-    return openDatabaseAsync(filename);
+    const { data: db, error } = await openDatabaseAsync(filename);
+    if (error) throw error;
+    return db;
 }
 
 function buildTemplate() {

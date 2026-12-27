@@ -60,11 +60,11 @@ test("returns 404 before writing and after deletion", async () => {
     expect((await fileResponseAsync(file, options)).status).toBe(404);
 
     await file.write("report");
-    await deleteIfExistsAsync(file);
+    expect(await deleteIfExistsAsync(file)).toBeNull();
     expect(
         (await fileResponseAsync(storage.file("report.pdf"), options)).status,
     ).toBe(404);
-    await deleteIfExistsAsync(file);
+    expect(await deleteIfExistsAsync(file)).toBeNull();
 });
 
 test("rejects traversal before opening a file outside the storage directory", async () => {

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("increments persist and Fetch JSON recovers from a network error", async ({
+test("increments persist and Fetch JSON recovers from network, HTTP and JSON errors", async ({
     page,
 }) => {
     await page.goto("/");
@@ -24,9 +24,22 @@ test("increments persist and Fetch JSON recovers from a network error", async ({
         { times: 1 },
     );
 
+    const failure = page.getByText("Could not fetch the count.");
     await fetchButton.click();
-    await expect(page.getByText("Could not fetch the count.")).toBeVisible();
+    await expect(failure).toBeVisible();
     await expect(fetchButton).toBeEnabled();
+
+    for (const response of [
+        { status: 503, body: '{"count":0}' },
+        { status: 200, body: "invalid JSON" },
+    ]) {
+        await page.route("**/api/count", (route) => route.fulfill(response), {
+            times: 1,
+        });
+        await fetchButton.click();
+        await expect(fetchButton).toBeEnabled();
+        await expect(failure).toBeVisible();
+    }
 
     await fetchButton.click();
     await expect(

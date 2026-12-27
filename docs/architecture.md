@@ -2,6 +2,7 @@
 
 [Startup](../src/index.ts) configures the database and storage before passing them to the router.
 Read required settings with [requiredEnv](../src/lib/env.ts) there. Pass typed values to constructors, not `process.env`.
+Missing or blank required settings throw. For database and server failures, log the error and exit at the call site.
 
 ## Follow a click
 
@@ -32,6 +33,27 @@ For queries and transactions, see [what works with `Promise.all` and what fails]
   The [image service](../src/features/images/service.ts) still checks the contents, even when called without HTTP.
 - Extract independently testable rules under a specific name, like [image-format.ts](../src/features/images/image-format.ts).
   Leave simple queries with the operation that needs them.
+
+## Error handling
+
+Use [Result examples](../src/lib/try-catch.test.ts) when a caller needs to act on a failure.
+Check `error` before using `data`: zero can be a success. Use `undefined` or `null` for ordinary absence.
+If there's nothing to return on success, an `Error | null` can suffice, as in [file cleanup](../src/storage/index.ts).
+
+- Distinguish failures when the caller responds differently. The [image service](../src/features/images/service.ts)
+  returns `"invalid-image"` or the original `Error`. The [handler](../src/routes/fragments/images/upload.tsx)
+  chooses HTTP status and user feedback.
+- Return failures directly from application code. Call functions like [runBackfillsAsync](../src/db/backfill.ts)
+  directly and check their returned error. Don't throw just to catch it in the caller.
+- Use `tryCatchSync(() => ...)` and `tryCatchAsync(() => ...)` to handle throwing platform and library APIs.
+  Start the operation inside the callback so the wrapper catches both immediate throws and promise rejections.
+  Both wrappers return failures as `Error`. Narrow the error or construct a domain failure for your own `Result<T, E>`.
+- Group calls that share failure handling. Check sooner if you need to recover, clean up or stop before the next step.
+  Instead of `return tryCatchAsync(...)`, destructure `{ data, error }`, handle failure first and return success last.
+  Don't wrap a `Result` in another `Result`.
+  If upload cleanup fails, log that failure separately and return the original database error.
+- [Drizzle commits when a transaction callback returns](../src/db/db.test.ts), even if it returns an error value.
+  Throw inside the callback when rollback is required. Handle the rejection outside the transaction.
 
 ## Add a route
 

@@ -1,11 +1,11 @@
 import "dotenv/config";
 import { createDatabaseAsync } from "./db";
 import { requiredEnv } from "./lib/env";
+import { tryCatchSync } from "./lib/try-catch";
 import router from "./router";
 import { createLocalStorage, createS3Storage } from "./storage";
 
 const dbFilename = requiredEnv("DB_FILE_NAME");
-const db = await createDatabaseAsync(dbFilename);
 
 const storage = createLocalStorage("data");
 // const storage = createS3Storage({
@@ -15,6 +15,12 @@ const storage = createLocalStorage("data");
 //     accessKeyId: requiredEnv("S3_ACCESS_KEY_ID"),
 //     secretAccessKey: requiredEnv("S3_SECRET_ACCESS_KEY"),
 // });
+
+const { data: db, error: dbError } = await createDatabaseAsync(dbFilename);
+if (dbError) {
+    console.error(dbError);
+    process.exit(1);
+}
 
 // for easier debugging
 console.log("🦊 DATABASE:", dbFilename);
@@ -29,10 +35,18 @@ if (!process.env.VERSION) {
 // for invalidating static file cache
 console.log("🦊 VERSION:", process.env.VERSION);
 
-const app = router(db, storage).listen({
-    hostname: "127.0.0.1",
-    port: Number(process.env.PORT ?? 3000),
-});
+const { data: app, error: serverError } = tryCatchSync(() =>
+    router(db, storage).listen({
+        hostname: "127.0.0.1",
+        port: Number(process.env.PORT ?? 3000),
+    }),
+);
+
+if (serverError) {
+    db.$client.close();
+    console.error(serverError);
+    process.exit(1);
+}
 
 console.log(
     `🦊 Elysia is running at ${app.server?.hostname}:${app.server?.port}`,
