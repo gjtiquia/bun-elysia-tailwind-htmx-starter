@@ -1,4 +1,3 @@
-- drizzle studio?
 - logging...? observability
 - backup db...? (reuse s3 / storage)
 - migrations...?

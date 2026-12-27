@@ -17,7 +17,8 @@
         "test:browser": "bun run build && playwright test",
         "test:s3": "BROWSER_TEST_S3=1 bun run test:browser",
         "db:push": "drizzle-kit push",
-        "db:validate": "drizzle-kit push --explain"
+        "db:validate": "drizzle-kit push --explain",
+        "db:studio": "drizzle-kit studio"
     },
     "dependencies": {
         "@elysia/html": "^1.4.1",

@@ -53,6 +53,9 @@ bun run db:validate
 
 # push schema to db.sqlite
 bun run db:push
+
+# start Drizzle Studio
+bun run db:studio
 ```
 
 ## project docs
