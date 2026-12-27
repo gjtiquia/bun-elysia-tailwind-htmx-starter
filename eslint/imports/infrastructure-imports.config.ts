@@ -1,4 +1,5 @@
 import type { FlatConfig } from "typescript-eslint";
+import { testImports } from "./production-imports.config";
 
 const infrastructureImports = {
     regex: "^(?:\\.\\./)+(?:features|routes|pages)(?:/|$)",
@@ -8,11 +9,11 @@ const infrastructureImports = {
 
 export const infrastructureImportsConfig: FlatConfig.Config = {
     files: ["src/{db,storage}/**/*.{ts,tsx,mts,cts}"],
-    ignores: ["**/*.test.*", "**/tests/**"],
     rules: {
         "no-restricted-imports": [
             "error",
-            { patterns: [infrastructureImports] },
+            // ESLint replaces the options for this rule rather than merging them.
+            { patterns: [...testImports, infrastructureImports] },
         ],
     },
 };

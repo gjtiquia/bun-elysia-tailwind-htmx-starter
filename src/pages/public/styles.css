@@ -10,8 +10,6 @@
       "Courier New", monospace;
     --spacing: 0.25rem;
     --font-weight-bold: 700;
-    --default-transition-duration: 150ms;
-    --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     --default-font-family: var(--font-sans);
     --default-mono-font-family: var(--font-mono);
   }
@@ -168,9 +166,6 @@
   .static {
     position: static;
   }
-  .block {
-    display: block;
-  }
   .flex {
     display: flex;
   }
@@ -179,9 +174,6 @@
   }
   .inline {
     display: inline;
-  }
-  .table {
-    display: table;
   }
   .max-h-40 {
     max-height: calc(var(--spacing) * 40);
@@ -246,11 +238,6 @@
   }
   .underline {
     text-decoration-line: underline;
-  }
-  .transition {
-    transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, content-visibility, overlay, pointer-events;
-    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
-    transition-duration: var(--tw-duration, var(--default-transition-duration));
   }
   .file\:mr-2::file-selector-button {
     margin-right: calc(var(--spacing) * 2);

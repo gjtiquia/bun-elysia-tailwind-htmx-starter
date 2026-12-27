@@ -12,12 +12,24 @@ test("the preview follows selection, replacement and clearing", async ({
     await expect(upload).toBeHidden();
     await expect(heading).toBeHidden();
 
+    // Valid bytes alone aren't enough: reject unsupported filename extensions before upload.
+    await picker.setInputFiles({
+        name: "photo.gif",
+        mimeType: "image/png",
+        buffer: await readFile("tests/fixtures/pixel.png"),
+    });
+    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(upload).toBeHidden();
+
+    await picker.setInputFiles("tests/fixtures/pixel.png");
+    await expect(preview).toBeVisible();
     await picker.setInputFiles({
         name: "broken.png",
         mimeType: "image/png",
         buffer: Buffer.from("not an image"),
     });
     await expect(page.getByRole("alert")).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveText(/\S/);
     await expect(upload).toBeHidden();
 
     await picker.setInputFiles("tests/fixtures/pixel.png");
@@ -66,6 +78,7 @@ test("retrying an upload prepends one image without replacing earlier items", as
     await upload.click();
     expect((await rejected).status()).toBe(422);
     await expect(page.getByRole("alert")).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveText(/\S/);
     await expect(upload).toBeHidden();
     await expect(items).toHaveCount(start + 1);
     expect(await original.evaluate((item) => item.isConnected)).toBe(true);

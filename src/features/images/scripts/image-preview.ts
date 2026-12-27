@@ -1,4 +1,8 @@
 import { tryCatchAsync } from "../../../lib/try-catch";
+import {
+    imageFormatForFilename,
+    invalidImageMessage,
+} from "../supported-images";
 
 export function initImagePreview() {
     // HTMX replaces the whole form after each upload.
@@ -25,8 +29,8 @@ export function initImagePreview() {
         const file = target.files?.[0];
         if (!file) return;
 
-        errorElement.textContent = "Choose a valid PNG, JPEG or WebP.";
-        if (!/\.(png|jpe?g|webp)$/i.test(file.name)) {
+        errorElement.textContent = invalidImageMessage;
+        if (!imageFormatForFilename(file.name)) {
             errorElement.hidden = false;
             return;
         }

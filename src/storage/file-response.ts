@@ -1,5 +1,5 @@
-import type { BunFile, S3File } from "bun";
 import { basename } from "node:path";
+import type { StorageFile } from "./index";
 
 type FileResponseOptions = {
     disposition: "inline" | "attachment";
@@ -7,7 +7,7 @@ type FileResponseOptions = {
 };
 
 export async function fileResponseAsync(
-    file: BunFile | S3File,
+    file: StorageFile,
     options: FileResponseOptions,
 ) {
     const filename = basename(file.name!);

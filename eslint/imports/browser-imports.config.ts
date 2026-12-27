@@ -4,6 +4,7 @@ const browserImports = {
     group: [
         "bun",
         "bun:*",
+        "!bun:test", // Already blocked in all application code, including type imports.
         "node:*",
         "@libsql/*",
         "drizzle-orm",
@@ -22,7 +23,6 @@ const browserImports = {
 
 export const browserImportsConfig: FlatConfig.Config = {
     files: ["src/**/scripts/**/*.{ts,tsx,mts,cts}"],
-    ignores: ["**/*.test.*", "**/tests/**"],
     rules: {
         "@typescript-eslint/no-restricted-imports": [
             "error",

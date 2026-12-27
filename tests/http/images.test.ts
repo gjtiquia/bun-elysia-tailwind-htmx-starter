@@ -24,6 +24,49 @@ test("the image API lists existing metadata without reading stored files", async
     ]);
 });
 
+// Fixed keys catch changes that break old uploads even when today's writer and reader agree.
+test.each([
+    ["png", "23eb240e-e920-4b58-86bf-30854527d118.png"],
+    ["jpeg", "84e224ce-ee72-465e-8ad2-09a50df1bd5a.jpg"],
+    ["webp", "e442c8b9-a9fe-4604-a035-1ebf08736de8.webp"],
+] as const)(
+    "existing %s uploads still display and download",
+    async (format, filename) => {
+        const { app, db, storage } = await createTestAppAsync();
+        const image = new Bun.Image(
+            await Bun.file("tests/fixtures/pixel.png").bytes(),
+        );
+        const bytes = await image[format]().toBuffer();
+        const { data: file, error } = storage.file(filename);
+        if (error) throw error;
+        await file.write(bytes);
+        await db.insert(imagesTable).values({
+            id: 1,
+            filename,
+            originalFilename: `photo.${format}`,
+            createdAt: new Date(0),
+            lastModifiedAt: new Date(0),
+        });
+
+        for (const [path, disposition] of [
+            ["/api/images/1", "inline"],
+            ["/api/images/1/download", "attachment"],
+        ]) {
+            const response = await app.handle(
+                new Request("http://localhost" + path),
+            );
+            expect(response.status).toBe(200);
+            expect(response.headers.get("Content-Type")).toBe(
+                `image/${format}`,
+            );
+            expect(response.headers.get("Content-Disposition")).toContain(
+                disposition,
+            );
+            expect(await response.bytes()).toEqual(new Uint8Array(bytes));
+        }
+    },
+);
+
 test("unknown and malformed image IDs return 404 for display and download", async () => {
     const { app } = await createTestAppAsync();
     for (const path of [

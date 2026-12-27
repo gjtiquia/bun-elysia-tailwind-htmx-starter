@@ -8,6 +8,7 @@ import { noNestedResult } from "./eslint/errors/no-nested-result.rule";
 import { noRawCatch } from "./eslint/errors/no-raw-catch.config";
 import { browserImportsConfig } from "./eslint/imports/browser-imports.config";
 import { infrastructureImportsConfig } from "./eslint/imports/infrastructure-imports.config";
+import { productionImportsConfig } from "./eslint/imports/production-imports.config";
 
 export const starterRules = {
     "no-direct-wrapper-return": noDirectWrapperReturn,
@@ -57,8 +58,9 @@ const config: Config = [
         ignores: tests,
         rules: { "starter/named-query-result": "error" },
     },
-    browserImportsConfig,
-    infrastructureImportsConfig,
+    { ...productionImportsConfig, ignores: tests },
+    { ...browserImportsConfig, ignores: tests },
+    { ...infrastructureImportsConfig, ignores: tests },
 ];
 
 export default config;

@@ -4,12 +4,14 @@ import { tryCatchAsync, type Result } from "../lib/try-catch";
 export { createLocalStorage } from "./local";
 export { createS3Storage } from "./s3";
 
+export type StorageFile = BunFile | S3File;
+
 export type Storage = {
-    file(key: string): Result<BunFile | S3File>;
+    file(key: string): Result<StorageFile>;
 };
 
 export async function deleteIfExistsAsync(
-    file: BunFile | S3File,
+    file: StorageFile,
 ): Promise<Error | null> {
     const { error } = await tryCatchAsync(() => file.delete());
     if (!error) return null;

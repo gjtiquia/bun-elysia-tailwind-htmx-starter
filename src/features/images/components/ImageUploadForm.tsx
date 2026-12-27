@@ -1,4 +1,9 @@
 import { Html } from "@elysia/html";
+import { imageFormatLabel, imageFormats } from "../supported-images";
+
+const acceptedImageTypes = imageFormats
+    .map(({ format }) => `image/${format}`)
+    .join(",");
 
 export function ImageUploadForm({ error }: { error?: string }) {
     return (
@@ -11,13 +16,13 @@ export function ImageUploadForm({ error }: { error?: string }) {
             data-hx-swap="outerHTML"
         >
             <label class="flex max-w-full flex-col gap-2">
-                PNG, JPEG or WebP
+                {imageFormatLabel}
                 <input
                     class="file:mr-2 file:border file:px-2 file:py-1"
                     data-js-image-preview=""
                     type="file"
                     name="image"
-                    accept="image/png,image/jpeg,image/webp"
+                    accept={acceptedImageTypes}
                     required
                 />
             </label>

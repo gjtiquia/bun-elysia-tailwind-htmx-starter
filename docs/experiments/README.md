@@ -2,6 +2,7 @@
 
 Read these before repeating a comparison. They record what we tried, not requirements for every project.
 
+- [Removing examples](removing-examples.md): what still needs to work after deleting either demo or both?
 - [Tool ownership](tool-ownership.md): did moving tests beside commands and rules reduce unrelated edits?
 - [Feature extensions](agent-extensions.md): did new checks change what fresh agents submitted?
 - [Engineering feedback](engineering-feedback.md): which review corrections can tools and examples prevent?

@@ -15,6 +15,14 @@ test.each(["png", "webp", "jpeg"] as const)(
     },
 );
 
+test("JPEG filenames normalize to the same stored extension", async () => {
+    const jpeg = await new Bun.Image(png).jpeg().toBuffer();
+    for (const name of ["photo.JPG", "photo.jpeg"]) {
+        const file = new File([new Uint8Array(jpeg)], name);
+        expect(await imageExtensionAsync(file)).toBe("jpg");
+    }
+});
+
 test("rejects mismatched extensions, broken data and empty files", async () => {
     for (const file of [
         new File([png], "a.jpg"),

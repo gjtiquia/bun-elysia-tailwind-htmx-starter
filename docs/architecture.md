@@ -96,7 +96,31 @@ If another checkout is using the browser test port, run `BROWSER_TEST_PORT=4180 
 
 ## Remove an example
 
-Remove its page, navigation link, home page description, route registrations and handlers, feature folder and browser initializer.
-Remove the corresponding HTTP and browser tests.
-Before dropping the counter table, give the [transaction examples](../src/db/db.test.ts) another table to exercise.
-Remove an example table only if you no longer need the data. The storage adapters don't depend on the gallery.
+Start with the feature folder and follow its imports. The examples are ordinary routes, not plugins.
+
+- Remove the page, navigation and home links, then its page, API and fragment routes and registrations.
+  Counter also owns `/api/count`. Keep `/api/health` when removing `/api/images/health`.
+- Remove the browser initializer from [the entry](../src/pages/scripts/index.ts), then the feature and its HTTP and browser tests.
+  Check fixtures and links in active docs. If both examples go, keep the build entry and give Playwright a real home page check.
+- Check table consumers with `bun run inspect counterTable` or `bun run inspect imagesTable`.
+  The [database cookbook](../src/db/db.test.ts) owns its own table. Storage doesn't need the gallery.
+  Keeping S3 mode alone doesn't test a signed download once you remove the only download scenario.
+  If retiring S3, check the test server, `test:s3`, `emulates`, environment settings and lockfile too.
+- Run `bun run check` and `bun run test:browser`. Browser tests bypass the production schema check.
+  Point `DB_FILE_NAME` at a fresh temporary file for both `bun run db:push` and `bun run start`.
+  Removing a table can destroy data. If adapting an example, decide separately what to do with stored rows, files and public URLs.
+
+## Decide what to share
+
+Ask what else has to change when one feature goes away. Explicit route registrations are expected.
+Rewriting a generic database example to remove a page is a sign that the example owns the wrong dependency.
+
+Keep decisions together when changing only one side would break behavior.
+For instance, [image keys](../src/features/images/image-key.ts) must agree on what uploads write and downloads can serve.
+When changing what can be written, check what must still be readable. Test a record from before the change,
+not just a round trip through the new writer. [Image HTTP tests](../tests/http/images.test.ts) seed old keys in a private
+database and storage directory so unrelated browser scenarios can still start empty.
+
+Storage accepts safe filenames without knowing the image formats. Local and S3 implementations share a contract because both run.
+Services use Drizzle directly. Don't add a repository just to rename its methods.
+Before adding a layer, name what a caller can stop doing or what mistake it can no longer make.

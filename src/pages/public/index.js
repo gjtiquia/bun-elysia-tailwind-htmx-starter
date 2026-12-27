@@ -45,6 +45,19 @@ async function fetchCountAsync() {
   return { data: count, error: null };
 }
 
+// src/features/images/supported-images.ts
+var imageFormats = [
+  { format: "png", extension: "png" },
+  { format: "jpeg", extension: "jpg" },
+  { format: "webp", extension: "webp" }
+];
+var imageFormatLabel = "PNG, JPEG or WebP";
+var invalidImageMessage = `Choose a valid ${imageFormatLabel}.`;
+function imageFormatForFilename(filename) {
+  const suffix = filename.match(/\.([^.]+)$/)?.[1]?.toLowerCase();
+  return imageFormats.find(({ format, extension }) => suffix === extension || suffix === format);
+}
+
 // src/features/images/scripts/image-preview.ts
 function initImagePreview() {
   document.addEventListener("change", async ({ target }) => {
@@ -62,8 +75,8 @@ function initImagePreview() {
     const file = target.files?.[0];
     if (!file)
       return;
-    errorElement.textContent = "Choose a valid PNG, JPEG or WebP.";
-    if (!/\.(png|jpe?g|webp)$/i.test(file.name)) {
+    errorElement.textContent = invalidImageMessage;
+    if (!imageFormatForFilename(file.name)) {
       errorElement.hidden = false;
       return;
     }

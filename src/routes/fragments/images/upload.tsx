@@ -5,6 +5,7 @@ import type { Storage } from "../../../storage";
 import { GalleryItem } from "../../../features/images/components/Gallery";
 import { ImageUploadForm } from "../../../features/images/components/ImageUploadForm";
 import { uploadImageAsync } from "../../../features/images/service";
+import { invalidImageMessage } from "../../../features/images/supported-images";
 
 export function validationErrorFragment() {
     return <ImageUploadForm error="Choose an image." />;
@@ -19,7 +20,7 @@ export async function POST(
     const { data: image, error } = await uploadImageAsync(db, storage, file);
     if (error === "invalid-image") {
         set.status = 422;
-        return <ImageUploadForm error="Choose a valid PNG, JPEG or WebP." />;
+        return <ImageUploadForm error={invalidImageMessage} />;
     }
 
     if (error) {

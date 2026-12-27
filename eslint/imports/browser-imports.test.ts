@@ -13,10 +13,11 @@ test.each(["index.ts", "index.mts"])(
         import "drizzle-orm";
         import "node:fs";
         import "../../features/b/service";
+        import "bun:sqlite";
     `,
         );
         expect(messages.map((message) => message.line)).toEqual([
-            3, 4, 5, 6, 7,
+            3, 4, 5, 6, 7, 8,
         ]);
         for (const message of messages)
             expect(message.ruleId).toBe(
