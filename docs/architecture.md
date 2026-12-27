@@ -38,7 +38,7 @@ For queries and transactions, see [what works with `Promise.all` and what fails]
 
 Use [Result examples](../src/lib/try-catch/index.test.ts) when a caller needs to act on a failure.
 Check `error` before using `data`: zero can be a success. Use `undefined` or `null` for ordinary absence.
-If there's nothing to return on success, an `Error | null` can suffice, as in [file cleanup](../src/storage/index.ts).
+If there's nothing to return on success, an `Error | null` can suffice, as in [file cleanup](../src/lib/bun-storage/index.ts).
 
 - Distinguish failures when the caller responds differently. The [image service](../src/features/images/service.ts)
   returns `"invalid-image"` or the original `Error`. The [handler](../src/routes/fragments/images/upload.tsx)
@@ -117,7 +117,8 @@ Start with the feature folder and follow its imports. The examples are ordinary 
 - Check table consumers with `bun run inspect counterTable` or `bun run inspect imagesTable`.
   The [database cookbook](../src/db/db.test.ts) owns its own table. Storage doesn't need the gallery.
   Keeping S3 mode alone doesn't test a signed download once you remove the only download scenario.
-  If retiring S3, check the test server, `test:s3`, `emulates`, environment settings and lockfile too.
+  Backups can use S3 even without uploads. Check [storage configuration](../storage.config.ts) and the backup command tests
+  before retiring the test server, `test:s3`, `emulates`, environment settings or lockfile.
 - Run `bun run check` and `bun run test:browser`. Browser tests bypass the production schema check.
   Point `DB_FILE_NAME` at a fresh temporary file for both `bun run db:push` and `bun run start`.
   Removing a table can destroy data. If adapting an example, decide separately what to do with stored rows, files and public URLs.

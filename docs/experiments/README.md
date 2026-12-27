@@ -2,6 +2,7 @@
 
 Read these before repeating a comparison. They record what we tried, not requirements for every project.
 
+- [SQLite backups](sqlite-backups.md): what survives a live snapshot, interrupted app and restore across machines?
 - [Logging](logging.md): where did private data show up, and which layer should report a failure?
 - [Removing examples](removing-examples.md): what still needs to work after deleting either demo or both?
 - [Tool ownership](tool-ownership.md): did moving tests beside commands and rules reduce unrelated edits?

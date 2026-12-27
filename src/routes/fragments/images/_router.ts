@@ -1,6 +1,6 @@
 import { Elysia, t } from "elysia";
 import type { Database } from "../../../db";
-import type { Storage } from "../../../storage";
+import type { Storage } from "../../../lib/bun-storage";
 import * as upload from "./upload";
 
 export default function router(db: Database, storage: Storage) {

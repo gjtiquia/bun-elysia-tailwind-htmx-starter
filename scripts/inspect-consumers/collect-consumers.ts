@@ -42,11 +42,7 @@ export function collectConsumers(program: ts.Program) {
 
     for (const source of sources) {
         const file = projectPath(source);
-        if (
-            isSource(file) ||
-            file.startsWith("tests/") ||
-            file.endsWith(".config.ts")
-        ) {
+        if (isSource(file) || isTest(file)) {
             visit(source, file, false);
         }
     }
@@ -122,7 +118,9 @@ function projectPath(file: ts.SourceFile) {
 }
 
 function isSource(file: string) {
-    return /^(src|scripts|eslint)\//.test(file);
+    return (
+        /^(src|scripts|eslint)\//.test(file) || /^[^/]+\.config\.ts$/.test(file)
+    );
 }
 
 function isTest(file: string) {

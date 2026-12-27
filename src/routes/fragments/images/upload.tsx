@@ -2,7 +2,7 @@ import type { Context } from "elysia";
 import { Html } from "@elysia/html";
 import type { Database } from "../../../db";
 import { logger } from "../../../lib/logger";
-import type { Storage } from "../../../storage";
+import type { Storage } from "../../../lib/bun-storage";
 import { GalleryItem } from "../../../features/images/components/Gallery";
 import { ImageUploadForm } from "../../../features/images/components/ImageUploadForm";
 import { uploadImageAsync } from "../../../features/images/service";

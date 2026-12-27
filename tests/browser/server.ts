@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createTestDatabaseAsync } from "../support/test-database";
 import router from "../../src/router";
-import { createLocalStorage, createS3Storage } from "../../src/storage";
+import { createLocalStorage, createS3Storage } from "../../src/lib/bun-storage";
 import { requiredEnv } from "../../src/lib/env";
 
 const directory = mkdtempSync(join(tmpdir(), "starter-browser-"));
@@ -33,6 +33,7 @@ async function createTestStorageAsync() {
             endpoint: server.url,
             region: "us-east-1",
             bucket: "images",
+            prefix: "starter/files",
             accessKeyId: "fixture",
             secretAccessKey: "fixture-secret",
         });

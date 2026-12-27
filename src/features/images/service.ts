@@ -7,7 +7,7 @@ import {
     deleteIfExistsAsync,
     type Storage,
     type StorageFile,
-} from "../../storage";
+} from "../../lib/bun-storage";
 import { imageExtensionAsync } from "./image-format";
 import { createImageKey, isImageKey } from "./image-key";
 

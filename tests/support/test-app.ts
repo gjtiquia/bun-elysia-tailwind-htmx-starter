@@ -1,6 +1,6 @@
 import { onTestFinished } from "bun:test";
 import router from "../../src/router";
-import { createLocalStorage } from "../../src/storage/local";
+import { createLocalStorage } from "../../src/lib/bun-storage/local";
 import { createTestDatabaseAsync } from "./test-database";
 import { createTestDirectory } from "./test-directory";
 

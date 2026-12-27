@@ -44,3 +44,27 @@ test("count uses across a barrel without treating forwarding or tests as product
     expect(report).toContain("keys.ts#key (production files: 1)");
     expect(report).toContain("value scripts/list.ts ×1");
 });
+
+test("search root configuration exports and their consumers", async () => {
+    const cwd = createTestDirectory();
+    const entry = join(import.meta.dir, "index.ts");
+    await Bun.write(join(cwd, "tsconfig.json"), "{}");
+    await Bun.write(
+        join(cwd, "storage.config.ts"),
+        'export function createBackupStorage() { return "local"; }',
+    );
+    await Bun.write(
+        join(cwd, "scripts/backup.ts"),
+        'import { createBackupStorage } from "../storage.config"; createBackupStorage();',
+    );
+    await Bun.write(
+        join(cwd, "storage.config.test.ts"),
+        'import { createBackupStorage } from "./storage.config"; createBackupStorage();',
+    );
+    const report = await Bun.$`bun ${entry} storage.config.ts`.cwd(cwd).text();
+    expect(report).toContain(
+        "storage.config.ts#createBackupStorage (production files: 1)",
+    );
+    expect(report).toContain("value scripts/backup.ts ×1");
+    expect(report).toContain("test storage.config.test.ts ×1");
+});

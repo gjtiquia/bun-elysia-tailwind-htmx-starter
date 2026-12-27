@@ -4,6 +4,7 @@ For setup and commands see the [README](../README.md). To add or remove a featur
 
 [Report a failure](architecture.md#report-failures) or [debug a request on a VPS](operations.md).
 For comparisons and past results, see [experiments](experiments/README.md).
+For reusable engineering concepts, see [references](references/README.md).
 
 ## Before review
 
@@ -11,6 +12,8 @@ Use `bun test` while iterating. Run `bun run check` before review and the separa
 Run `bun run lint` for the [source check](../scripts/verify-typescript-sources/index.ts) and [ESLint](../eslint.config.ts).
 Use TypeScript for root scripts, config and code under `src/`, `scripts/`, `eslint/` and `tests/`, including the tools themselves.
 Only the generated browser bundle and vendored HTMX are exempt from the JavaScript file check.
+[Portable packages](../src/lib/README.md) can import each other.
+ESLint checks their imports, including in tests, for dependencies on project code outside `src/lib/`.
 Keep test helpers out of application imports. If both need a behavior, define it in the feature and test it from outside.
 Run `bun run test:tools` for the separate tooling suite. To focus on one behavior, add `-t "dropped Results"`.
 Each command lives under `scripts/<command>/` with an `index.ts`. ESLint policies live under `eslint/<concern>/`.
@@ -23,7 +26,7 @@ It checks direct uses, not data flow through helpers or intermediate strings. Te
 
 Before extracting or moving code, run `bun run inspect GalleryItem` or pass a path like `src/features/images`.
 The [report](../scripts/inspect-consumers/index.ts) searches the original declaration's path or name, not import aliases.
-Use `src/` for application exports or `eslint/` and `scripts/` for tooling.
+Use `src/` for application exports, `eslint/` and `scripts/` for tooling, or a root config such as `storage.config.ts`.
 It counts distinct external files and shows reference counts, local use, tests and type-only consumers separately.
 Without a search it shows uses between feature folders and single-consumer exports in `lib/`, `shared/` or `model.ts`.
 One consumer is a reason to look, not a reason to inline. A route, component or independently testable rule can still belong apart.
@@ -36,6 +39,8 @@ Await queries inside the transaction and use its `tx` for related writes.
 [Why libSQL?](experiments/sqlite-drivers.md)
 See [Drizzle examples](../src/db/db.test.ts) for parallel reads, sequential writes, rollback and `SQLITE_BUSY`.
 They use the [real connection](../src/db/index.ts) but own their table. Feature tests use the application schema.
+
+[Back up, list and restore SQLite snapshots](backups.md), including a production copy for local inspection.
 
 Edit [the schema](../src/db/schema.ts). The server refuses to start with pending changes.
 Review `bun run db:validate` before applying `bun run db:push` to your local database. Removing a table can delete data.
@@ -55,23 +60,33 @@ By default the server uses the Git revision, or a startup timestamp without a co
 
 ## Storage
 
-[Local storage](../src/storage/local.ts) creates `data/` on the first upload. The database stores keys, not paths or URLs.
-Use a [safe filename](../src/storage/file-key.ts) as the key, not a path or an uploaded display name.
+[Local storage](../src/lib/bun-storage/local.ts) creates `data/files/` on the first upload.
+The database stores keys, not paths or URLs.
+Use a [safe filename](../src/lib/bun-storage/file-key.ts) as the key, not a path or an uploaded display name.
 Local and S3 storage accept any file type. The [images feature](../src/features/images/image-format.ts) validates images.
 
 `storage.file(key)` returns a `Result`. Check `error` before using the native `BunFile` or `S3File` in `data`.
 [Why not a storage library?](experiments/storage-abstractions.md)
-See [file operations](../src/storage/local.test.ts) and [S3 signing](../src/storage/s3.test.ts).
+See [file operations](../src/lib/bun-storage/local.test.ts) and [S3 signing](../src/lib/bun-storage/s3.test.ts).
 Open a fresh handle after deletion because Bun can cache an earlier `exists()` result.
 
-To use a private S3-compatible bucket instead:
+[storage.config.ts](../storage.config.ts) selects application and backup storage independently.
+`APP_STORAGE` and `BACKUP_STORAGE` each default to `local`. Only the selected S3 client needs credentials.
+If you used the old flat `data/` directory, move your application files into `data/files/` or keep the previous root in config.
+Switching storage never moves files.
 
-1. Fill in the five S3 settings from [the example](../.env.example) in your untracked `.env`.
-   For Backblaze B2, use the bucket's HTTPS S3 endpoint without the bucket name and its matching region.
-2. Switch from the local constructor to the S3 block in [src/index.ts](../src/index.ts). Restart the server.
-   Supply credentials that can read, write and delete objects. Existing files aren't copied.
+To use a private S3-compatible bucket:
 
-[File responses](../src/storage/file-response.ts) serve local files directly or redirect to signed S3 links.
+1. Fill in the `S3_*` settings from [the example](../.env.example) in your untracked `.env` or process environment.
+   Use the HTTPS S3 endpoint without the bucket name and the provider's matching region.
+   Choose a unique `S3_PREFIX` per project and environment, e.g. `recipe-book/production`. Don't add a trailing slash.
+2. Set `APP_STORAGE=s3` for uploads under `recipe-book/production/files/` and restart the server.
+   Grant read, write and delete for those files only.
+   For off-site [database backups](backups.md), set `BACKUP_STORAGE=s3` in the backup process instead or as well.
+   This uses `recipe-book/production/backups/`. Use separate process credentials to isolate access.
+   [Prefixes organize keys, not permissions](references/object-storage.md).
+
+[File responses](../src/lib/bun-storage/file-response.ts) serve local files directly or redirect to signed S3 links.
 The [image route](../src/routes/api/images/%5Bid%5D.ts) chooses the link lifetime and whether to display or download.
 Use attachments for untrusted files. Only serve validated content inline.
 Anyone who can access the demo can request a link. Add access checks and upload quotas before public deployment.
@@ -81,6 +96,7 @@ Anyone who can access the demo can request a link. Add access checks and upload 
 Run `bun run test:browser` for filesystem storage or `bun run test:s3` for the same tests against an in-memory S3 server.
 [The test server](../tests/browser/server.ts) uses a fresh database and disposable storage for each run.
 Neither command needs a storage switch or your S3 settings.
+[Backup command tests](../scripts/db-backup/s3.test.ts) also run against the emulator as part of `bun run test:tools`.
 The S3 run exercises Bun's client and signed downloads, not compatibility with a specific provider.
 See [what we tried with three S3 servers](experiments/s3-emulators.md).
 
@@ -88,6 +104,7 @@ See [what we tried with three S3 servers](experiments/s3-emulators.md).
 
 - Setup and everyday commands belong in the root README. Update the closest topic for contributor workflows.
   Add a page for a distinct task only, and link it here.
+- Put cross-project engineering concepts and tradeoffs in [references](references/README.md).
 - For reusable evidence from a comparison or prototype, follow the [experiment guide](experiments/README.md#when-to-write-a-note).
 - When competing meanings would change behavior, define the preferred domain term in a root `GLOSSARY.md`.
 - For a costly, surprising tradeoff, add the next numbered [decision record](adr/0001-html-and-json.md) in `docs/adr/`.

@@ -21,13 +21,13 @@ This checked delivery, not whether arbitrary bytes form a valid PDF.
 Three differences affected the implementation:
 
 - A local handle could still report `exists() === true` after checking existence, reading and deleting the file.
-  A fresh handle reported false. See the [local test](../../src/storage/local.test.ts).
+  A fresh handle reported false. See the [local test](../../src/lib/bun-storage/local.test.ts).
 - Deleting a missing local file threw `ENOENT`; S3 accepted a second delete.
-  [Cleanup](../../src/storage/index.ts) treats an already missing file as success.
+  [Cleanup](../../src/lib/bun-storage/index.ts) treats an already missing file as success.
 - An S3 handle's `type` was empty by default, even when the stored object had a content type.
-  The [S3 adapter](../../src/storage/s3.ts) uses Bun's filename inference.
-  [File delivery](../../src/storage/file-response.ts) signs the type and disposition for each response.
+  The [S3 adapter](../../src/lib/bun-storage/s3.ts) uses Bun's filename inference.
+  [File delivery](../../src/lib/bun-storage/file-response.ts) signs the type and disposition for each response.
 
-Run `bun test src/storage` for local behavior and offline signing, then `bun run test:s3` for real HTTP with the emulator.
+Run `bun test src/lib/bun-storage` for local behavior and offline signing, then `bun run test:s3` for real HTTP with the emulator.
 Reconsider a library if a new backend or shared operation would otherwise require substantial custom code.
 Keep upload validation in the consuming feature; filename inference isn't content validation.

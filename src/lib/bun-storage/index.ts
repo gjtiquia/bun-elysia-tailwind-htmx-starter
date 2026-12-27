@@ -1,5 +1,7 @@
 import type { BunFile, S3File } from "bun";
-import { tryCatchAsync, type Result } from "../lib/try-catch";
+import { tryCatchAsync, type Result } from "../try-catch";
+
+export type { Result } from "../try-catch";
 
 export { createLocalStorage } from "./local";
 export { createS3Storage } from "./s3";

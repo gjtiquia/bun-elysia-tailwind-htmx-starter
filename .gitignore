@@ -47,5 +47,6 @@ package-lock.json
 /db.sqlite-shm
 /db.sqlite-wal
 /db.sqlite-journal
+.snapshot-*/
 /test-results
 /playwright-report

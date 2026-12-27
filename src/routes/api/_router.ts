@@ -1,6 +1,6 @@
 import { Elysia } from "elysia";
 import type { Database } from "../../db";
-import type { Storage } from "../../storage";
+import type { Storage } from "../../lib/bun-storage";
 import * as health from "./health";
 import * as count from "./count";
 import images from "./images/_router";

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { createTestDirectory } from "../../../tests/support/test-directory";
 import { createTestDatabaseAsync } from "../../../tests/support/test-database";
 import { logger } from "../../lib/logger";
-import { createLocalStorage } from "../../storage/local";
+import { createLocalStorage } from "../../lib/bun-storage/local";
 import { listImagesAsync, uploadImageAsync } from "./service";
 
 const file = new File(

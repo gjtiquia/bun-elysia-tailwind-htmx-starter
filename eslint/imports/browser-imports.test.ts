@@ -9,7 +9,8 @@ test.each(["index.ts", "index.mts"])(
             `
         import type { Database } from "../../db";
         import "../../db/schema";
-        import "../../storage";
+        import "../../lib/bun-storage";
+        import "../../../storage.config";
         import "drizzle-orm";
         import "node:fs";
         import "../../features/b/service";
@@ -17,7 +18,7 @@ test.each(["index.ts", "index.mts"])(
     `,
         );
         expect(messages.map((message) => message.line)).toEqual([
-            3, 4, 5, 6, 7, 8,
+            3, 4, 5, 6, 7, 8, 9,
         ]);
         for (const message of messages)
             expect(message.ruleId).toBe(

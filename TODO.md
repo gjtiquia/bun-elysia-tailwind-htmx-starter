@@ -1,4 +1,3 @@
-- logging...? observability
 - backup db...? (reuse s3 / storage)
 - migrations...?
 - ui consistencies...? want to encourage consistent ui without forcing a ui framework or theme

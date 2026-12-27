@@ -11,7 +11,7 @@ import {
 } from "elysia";
 import type { Database } from "./db";
 import { logger } from "./lib/logger";
-import type { Storage } from "./storage";
+import type { Storage } from "./lib/bun-storage";
 import pages from "./routes/_router";
 import api from "./routes/api/_router";
 import fragments from "./routes/fragments/_router";

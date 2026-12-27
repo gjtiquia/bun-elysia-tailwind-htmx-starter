@@ -56,6 +56,14 @@ bun run db:push
 
 # start Drizzle Studio
 bun run db:studio
+
+# back up SQLite and list the latest 10 snapshots
+bun run db:backup
+bun run db:backup:list
+
+# inspect a backup without replacing the current database
+bun run db:restore <filename> --output data/copy.sqlite
+DB_FILE_NAME=data/copy.sqlite bun run db:studio
 ```
 
 ## debugging
@@ -78,4 +86,6 @@ journalctl -u myapp -u caddy -f
 - [project code conventions](./CODE_CONVENTIONS.md)
 - [extend or remove the examples](./docs/architecture.md)
 - [switch to S3](./docs/README.md#storage)
+- [back up and restore a database](./docs/backups.md)
+- [engineering references](./docs/references/README.md)
 

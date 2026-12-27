@@ -8,7 +8,7 @@ const infrastructureImports = {
 };
 
 export const infrastructureImportsConfig: FlatConfig.Config = {
-    files: ["src/{db,storage}/**/*.{ts,tsx,mts,cts}"],
+    files: ["src/db/**/*.{ts,tsx,mts,cts}"],
     rules: {
         "no-restricted-imports": [
             "error",

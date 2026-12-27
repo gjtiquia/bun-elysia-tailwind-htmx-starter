@@ -4,18 +4,11 @@ import { requiredEnv } from "./lib/env";
 import { logger } from "./lib/logger";
 import { tryCatchSync } from "./lib/try-catch";
 import router from "./router";
-import { createLocalStorage, createS3Storage } from "./storage";
+import { createAppStorage } from "../storage.config";
 
 const dbFilename = requiredEnv("DB_FILE_NAME");
 
-const storage = createLocalStorage("data");
-// const storage = createS3Storage({
-//     endpoint: requiredEnv("S3_ENDPOINT"),
-//     region: requiredEnv("S3_REGION"),
-//     bucket: requiredEnv("S3_BUCKET"),
-//     accessKeyId: requiredEnv("S3_ACCESS_KEY_ID"),
-//     secretAccessKey: requiredEnv("S3_SECRET_ACCESS_KEY"),
-// });
+const storage = createAppStorage();
 
 const { data: db, error: dbError } = await createDatabaseAsync(dbFilename);
 if (dbError) {

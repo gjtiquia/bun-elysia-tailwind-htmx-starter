@@ -1,0 +1,42 @@
+import { linkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname } from "node:path";
+import { requiredEnv } from "../../src/lib/env";
+import { logger } from "../../src/lib/logger";
+import { tryCatchAsync } from "../../src/lib/try-catch";
+import { createBackupStorage } from "../../storage.config";
+import { backupFilename, createSnapshotAsync } from "./snapshot";
+import { createTemporarySnapshot } from "./temporary-snapshot";
+
+process.umask(0o077);
+const dbFilename = requiredEnv("DB_FILE_NAME");
+const storage = createBackupStorage();
+const filename = backupFilename();
+
+const error = await backupDatabaseAsync();
+if (error) {
+    logger.error("Database backup failed", error);
+    process.exit(1);
+}
+
+logger.log("Backup created:", filename);
+
+async function backupDatabaseAsync(): Promise<Error | null> {
+    const { data: destination, error } = storage.file(filename);
+    if (error) return error;
+
+    const remote = "presign" in destination;
+    const directory = remote ? tmpdir() : dirname(destination.name!);
+    const { data, error: tempError } = createTemporarySnapshot(directory);
+    if (tempError) return tempError;
+    using snapshot = data;
+
+    const snapshotError = await createSnapshotAsync(dbFilename, snapshot.path);
+    if (snapshotError) return snapshotError;
+
+    const { error: writeError } = await tryCatchAsync(async () => {
+        if (remote) await Bun.write(destination, Bun.file(snapshot.path));
+        else linkSync(snapshot.path, destination.name!);
+    });
+    return writeError;
+}

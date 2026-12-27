@@ -5,7 +5,7 @@ test.each([
     "src/routes/api/count-export.ts",
     "src/features/books/scripts/index.mts",
     "src/db/index.ts",
-    "src/storage/index.cts",
+    "src/lib/bun-storage/index.cts",
 ])("keep test dependencies out of %s", async (path) => {
     const messages = await lintSourceAsync(
         path,

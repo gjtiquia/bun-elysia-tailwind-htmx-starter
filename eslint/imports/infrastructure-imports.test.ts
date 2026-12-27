@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { lintSourceAsync } from "../lint-source";
 
-test.each(["src/storage/index.ts", "src/db/index.ts", "src/db/index.cts"])(
+test.each(["src/db/index.ts", "src/db/index.cts"])(
     "keep feature policy out of %s",
     async (path) => {
         const messages = await lintSourceAsync(

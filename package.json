@@ -18,7 +18,10 @@
         "test:s3": "BROWSER_TEST_S3=1 bun run test:browser",
         "db:push": "drizzle-kit push",
         "db:validate": "drizzle-kit push --explain",
-        "db:studio": "drizzle-kit studio"
+        "db:studio": "drizzle-kit studio",
+        "db:backup": "bun scripts/db-backup/index.ts",
+        "db:backup:list": "bun scripts/db-backup/list.ts",
+        "db:restore": "bun scripts/db-restore/index.ts"
     },
     "dependencies": {
         "@elysia/html": "^1.4.1",

@@ -1,6 +1,7 @@
-import { expect, test } from "bun:test";
+import { expect, onTestFinished, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createTestDirectory } from "../../tests/support/test-directory";
 import { createLocalStorage, deleteIfExistsAsync } from "./index";
 import { fileResponseAsync } from "./file-response";
 
@@ -92,3 +93,42 @@ test("rejects traversal before opening a file outside the storage directory", as
     }
     expect(await outside.text()).toBe("untouched");
 });
+
+test("lists only direct regular files with safe keys", async () => {
+    const directory = createTestDirectory();
+    const storage = createLocalStorage(directory);
+    mkdirSync(join(directory, "nested"));
+    await Bun.write(join(directory, "nested", "deep.txt"), "");
+    await Bun.write(join(directory, "notes.txt"), "");
+    await Bun.write(join(directory, "snapshot"), "");
+    await Bun.write(join(directory, "unsafe name.txt"), "");
+    await Bun.write(join(directory, ".hidden"), "");
+    symlinkSync("notes.txt", join(directory, "link.txt"));
+
+    const { data, error } = await storage.listAsync();
+    expect(error).toBeNull();
+    expect(data?.sort()).toEqual(["notes.txt", "snapshot"]);
+});
+
+test("lists a missing directory as empty but returns other errors", async () => {
+    const directory = createTestDirectory();
+    const missing = join(directory, "missing");
+    expect(await createLocalStorage(missing).listAsync()).toEqual({
+        data: [],
+        error: null,
+    });
+    expect(await Bun.file(missing).exists()).toBe(false);
+
+    const file = join(directory, "file");
+    await Bun.write(file, "");
+    const { data, error } = await createLocalStorage(file).listAsync();
+    expect(data).toBeNull();
+    expect(error).toBeInstanceOf(Error);
+    expect(error).toHaveProperty("code", "ENOTDIR");
+});
+
+function createTestDirectory() {
+    const path = mkdtempSync(join(tmpdir(), "bun-storage-"));
+    onTestFinished(() => rmSync(path, { recursive: true, force: true }));
+    return path;
+}
