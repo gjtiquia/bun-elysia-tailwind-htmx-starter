@@ -1,5 +1,5 @@
-import type { db } from "./index";
+import type { Database } from "./index";
 
-export async function runBackfillsAsync(_database: typeof db) {
+export async function runBackfillsAsync(_database: Database) {
     // data backfills here if necessary
 }

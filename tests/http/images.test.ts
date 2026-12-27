@@ -1,0 +1,142 @@
+import { expect, spyOn, test } from "bun:test";
+import { imagesTable } from "../../src/db/schema";
+import { createTestAppAsync } from "../support/test-app";
+
+test("the image API lists existing metadata without reading stored files", async () => {
+    const { app, db } = await createTestAppAsync();
+    const lastModifiedAt = new Date("2025-01-02T03:04:05Z");
+    await db.insert(imagesTable).values({
+        filename: "existing.png",
+        originalFilename: "photo.png",
+        createdAt: new Date(0),
+        lastModifiedAt,
+    });
+
+    const response = await app.handle(
+        new Request("http://localhost/api/images/"),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual([
+        {
+            filename: "existing.png",
+            lastModifiedAt: lastModifiedAt.toISOString(),
+        },
+    ]);
+});
+
+test("unknown and malformed image IDs return 404 for display and download", async () => {
+    const { app } = await createTestAppAsync();
+    for (const path of [
+        "/api/images/1",
+        "/api/images/1/download",
+        "/api/images/not-an-id",
+        "/api/images/0/download",
+    ]) {
+        const response = await app.handle(
+            new Request("http://localhost" + path),
+        );
+        expect(response.status).toBe(404);
+    }
+});
+
+test("image routes never serve unrelated storage keys", async () => {
+    const { app, db, storage } = await createTestAppAsync();
+    const filename = `${crypto.randomUUID()}.html`;
+    await storage.file(filename).write("<h1>Not an image</h1>");
+    await db.insert(imagesTable).values({
+        filename,
+        originalFilename: filename,
+        createdAt: new Date(0),
+        lastModifiedAt: new Date(0),
+    });
+
+    const response = await app.handle(
+        new Request("http://localhost/api/images/1"),
+    );
+    expect(response.status).toBe(404);
+});
+
+test("an upload returns only the new item; rejected files return only a retry form", async () => {
+    const { app, db } = await createTestAppAsync();
+    const bytes = await Bun.file("tests/fixtures/pixel.png").bytes();
+
+    async function uploadAsync(filename: string, expectedStatus: number) {
+        const body = new FormData();
+        body.set("image", new File([bytes], filename, { type: "image/png" }));
+        const response = await app.handle(
+            new Request("http://localhost/fragments/images/upload", {
+                method: "POST",
+                body,
+            }),
+        );
+        expect(response.status).toBe(expectedStatus);
+        expect(response.headers.get("content-type")).toContain("text/html");
+        return response.text();
+    }
+
+    const first = await uploadAsync("first.png", 200);
+    expect(first).toContain("first.png");
+
+    const rejected = await uploadAsync("wrong.jpg", 422);
+    expect(rejected).toContain('type="file"');
+    expect(rejected).not.toContain("first.png");
+    expect(await db.$count(imagesTable)).toBe(1);
+
+    const accepted = await uploadAsync("second.png", 200);
+    expect(accepted).toContain("second.png");
+    expect(accepted).not.toContain("first.png");
+    expect(await db.$count(imagesTable)).toBe(2);
+});
+
+test("malformed multipart data returns a 400 retry form", async () => {
+    const { app } = await createTestAppAsync();
+    const response = await app.handle(
+        new Request("http://localhost/fragments/images/upload", {
+            method: "POST",
+            headers: {
+                "Content-Type": "multipart/form-data; boundary=missing",
+            },
+            body: "broken",
+        }),
+    );
+    expect(response.status).toBe(400);
+    expect(response.headers.get("content-type")).toContain("text/html");
+    expect(await response.text()).toContain('type="file"');
+});
+
+test("a failed metadata insert returns a 500 retry form", async () => {
+    const { app, db } = await createTestAppAsync();
+    await db.$client.execute("PRAGMA query_only = ON");
+    const body = new FormData();
+    body.set("image", Bun.file("tests/fixtures/pixel.png"), "pixel.png");
+
+    using log = spyOn(console, "error").mockImplementation(() => {});
+    const response = await app.handle(
+        new Request("http://localhost/fragments/images/upload", {
+            method: "POST",
+            body,
+        }),
+    );
+    expect(response.status).toBe(500);
+    expect(response.headers.get("content-type")).toContain("text/html");
+    expect(await response.text()).toContain('type="file"');
+});
+
+test("a text field instead of a file returns a retry form without the gallery", async () => {
+    const { app, db } = await createTestAppAsync();
+    const body = new FormData();
+    body.set("image", "not a file");
+    const response = await app.handle(
+        new Request("http://localhost/fragments/images/upload", {
+            method: "POST",
+            body,
+        }),
+    );
+    expect(response.status).toBe(422);
+    expect(response.headers.get("content-type")).toContain("text/html");
+    const html = await response.text();
+    expect(html).toContain('role="alert"');
+    expect(html).toContain('type="file"');
+    expect(html).not.toContain('id="gallery"');
+    expect(await db.select().from(imagesTable)).toHaveLength(0);
+});

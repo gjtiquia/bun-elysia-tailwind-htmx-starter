@@ -1,0 +1,13 @@
+import { onTestFinished } from "bun:test";
+import router from "../../src/router";
+import { createLocalStorage } from "../../src/storage/local";
+import { createTestDatabaseAsync } from "./test-database";
+import { createTestDirectory } from "./test-directory";
+
+export async function createTestAppAsync() {
+    const db = await createTestDatabaseAsync(createTestDirectory());
+    onTestFinished(() => db.$client.close());
+
+    const storage = createLocalStorage(createTestDirectory());
+    return { app: router(db, storage), db, storage };
+}

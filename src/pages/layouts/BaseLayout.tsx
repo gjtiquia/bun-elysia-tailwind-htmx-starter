@@ -1,4 +1,5 @@
-import { html, Html } from "@elysia/html";
+import { Html } from "@elysia/html";
+import { Navigation } from "../components/Navigation";
 
 interface BaseLayoutProps {
     title: string;
@@ -29,7 +30,10 @@ export function BaseLayout(props: BaseLayoutProps) {
                 <script defer src={`/public/index.js?v=${version}`}></script>
                 <title>{props.title}</title>
             </head>
-            <body>{props.children}</body>
+            <body>
+                <Navigation />
+                {props.children}
+            </body>
         </html>
     );
 }

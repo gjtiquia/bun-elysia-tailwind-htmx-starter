@@ -2,6 +2,8 @@
 
 ## setup
 
+Use Bun 1.4.4+ and Node 22.13+ (Drizzle CLI and Playwright).
+
 ```bash
 # install dependencies
 bun install
@@ -16,6 +18,8 @@ bun run db:push
 PORT=5000 bun run start
 ```
 
+Open http://127.0.0.1:5000. Keep the demo local: anyone with access can upload and download files.
+
 ## commands
 
 ```bash
@@ -28,8 +32,18 @@ bun run dev
 # typecheck and generate build artifacts
 bun run build
 
-# run all tests
+# run fast tests
 bun test
+
+# run browser tests (install Chromium once)
+bunx playwright install chromium
+bun run test:browser
+
+# run the same browser tests against local S3 (no credentials needed)
+bun run test:s3
+
+# preview schema changes
+bun run db:validate
 
 # push schema to db.sqlite
 bun run db:push
@@ -39,4 +53,6 @@ bun run db:push
 
 - [project tech stack](./TECH_STACK.md)
 - [project code conventions](./CODE_CONVENTIONS.md)
+- [extend or remove the examples](./docs/architecture.md)
+- [switch to S3](./docs/README.md#storage)
 

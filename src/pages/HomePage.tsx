@@ -1,11 +1,16 @@
-import { html, Html } from "@elysia/html";
+import { Html } from "@elysia/html";
 import { BaseLayout } from "./layouts/BaseLayout";
-import { SampleComponent } from "./components/SampleComponent";
 
-export async function HomePage() {
+export function HomePage() {
     return (
         <BaseLayout title="Starter - Home">
-            <SampleComponent />
+            <main class="flex flex-col gap-4 p-4">
+                <h1 class="font-bold">Starter</h1>
+                <p>
+                    Try Counter to compare an HTML update with a JSON snapshot.
+                </p>
+                <p>Try Images to preview, upload and download a picture.</p>
+            </main>
         </BaseLayout>
     );
 }

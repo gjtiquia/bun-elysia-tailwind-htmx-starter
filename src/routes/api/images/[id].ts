@@ -1,0 +1,31 @@
+import type { Database } from "../../../db";
+import type { Storage } from "../../../storage";
+import { fileResponseAsync } from "../../../storage/file-response";
+import { findImageKeyAsync } from "../../../features/images/service";
+
+// The browser follows the redirect immediately, so the signed link only needs to last a minute.
+const signedUrlExpiresInSeconds = 60;
+
+export async function GET(
+    db: Database,
+    storage: Storage,
+    id: string,
+    disposition: "inline" | "attachment",
+) {
+    const imageId = Number(id);
+    const isValidId =
+        /^\d+$/.test(id) && Number.isSafeInteger(imageId) && imageId > 0;
+    if (!isValidId) {
+        return new Response(null, { status: 404 });
+    }
+
+    const key = await findImageKeyAsync(db, imageId);
+    if (!key) {
+        return new Response(null, { status: 404 });
+    }
+
+    return fileResponseAsync(storage.file(key), {
+        disposition,
+        signedUrlExpiresInSeconds,
+    });
+}

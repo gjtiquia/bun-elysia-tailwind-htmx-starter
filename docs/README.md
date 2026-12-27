@@ -1,0 +1,65 @@
+# Development
+
+For setup and commands see the [README](../README.md). To add or remove a feature, start with [architecture](architecture.md).
+
+For comparisons and past results, see [experiments](experiments/README.md).
+
+## Database
+
+Drizzle uses libSQL with a local SQLite file. Set `DB_FILE_NAME` to a path, not a URL.
+Await queries inside [transactions](../src/features/counter/service.ts).
+[Why libSQL?](experiments/sqlite-drivers.md)
+See [Drizzle examples](../src/db/db.test.ts) for parallel reads, sequential writes, rollback and `SQLITE_BUSY`.
+
+Edit [the schema](../src/db/schema.ts). The server refuses to start with pending changes.
+Review `bun run db:validate` before applying `bun run db:push` to your local database. Removing a table can delete data.
+
+## Browser assets
+
+Edit [the CSS entry](../src/pages/input.css) and [browser scripts](../src/pages/scripts/index.ts), then run `bun run build`.
+Commit the rebuilt CSS and JS with their sources. [HTMX 4](https://four.htmx.org/docs) is vendored separately.
+When updating HTMX, review the [official skills](https://four.htmx.org/docs/editor-support/#ai-coding-assistants) too.
+We copied `dist/skills/htmx-guidance.md` and `htmx-debugging.md` from `htmx.org@4.0.0` (0BSD) without edits.
+Each lives at `.agents/skills/<name>/SKILL.md`. Keep them matched to the vendored script, not the npm default tag.
+
+Production caches static files for a day. Set `VERSION` per release to invalidate CSS and JS URLs.
+By default the server uses the Git revision, or a startup timestamp without a commit.
+
+## Storage
+
+[Local storage](../src/storage/local.ts) creates `data/` on the first upload. The database stores keys, not paths or URLs.
+Use a [safe filename](../src/storage/file-key.ts) as the key, not a path or an uploaded display name.
+Local and S3 storage accept any file type. The [images feature](../src/features/images/image-format.ts) validates images.
+
+`storage.file(key)` returns a native Bun file. [Why not a storage library?](experiments/storage-abstractions.md)
+See [file operations](../src/storage/local.test.ts) and [S3 signing](../src/storage/s3.test.ts).
+Open a fresh handle after deletion because Bun can cache an earlier `exists()` result.
+
+To use a private S3-compatible bucket instead:
+
+1. Fill in the five S3 settings from [the example](../.env.example) in your untracked `.env`.
+   For Backblaze B2, use the bucket's HTTPS S3 endpoint without the bucket name and its matching region.
+2. Switch from the local constructor to the S3 block in [src/index.ts](../src/index.ts). Restart the server.
+   Supply credentials that can read, write and delete objects. Existing files aren't copied.
+
+[File responses](../src/storage/file-response.ts) serve local files directly or redirect to signed S3 links.
+The [image route](../src/routes/api/images/%5Bid%5D.ts) chooses the link lifetime and whether to display or download.
+Use attachments for untrusted files. Only serve validated content inline.
+Anyone who can access the demo can request a link. Add access checks and upload quotas before public deployment.
+
+## Test storage
+
+Run `bun run test:browser` for filesystem storage or `bun run test:s3` for the same tests against an in-memory S3 server.
+[The test server](../tests/browser/server.ts) uses a fresh database and disposable storage for each run.
+Neither command needs a storage switch or your S3 settings.
+The S3 run exercises Bun's client and signed downloads, not compatibility with a specific provider.
+See [what we tried with three S3 servers](experiments/s3-emulators.md).
+
+## Where to write
+
+- Setup and everyday commands belong in the root README. Update the closest topic for contributor workflows.
+  Add a page for a distinct task only, and link it here.
+- For reusable evidence from a comparison or prototype, follow the [experiment guide](experiments/README.md#when-to-write-a-note).
+- When competing meanings would change behavior, define the preferred domain term in a root `GLOSSARY.md`.
+- For a costly, surprising tradeoff, add the next numbered [decision record](adr/0001-html-and-json.md) in `docs/adr/`.
+  Give context, choice and reason in one to three sentences. Link a reversal from the original without rewriting its history.

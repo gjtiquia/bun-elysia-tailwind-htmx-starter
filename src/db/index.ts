@@ -1,30 +1,37 @@
-import "dotenv/config";
-import { fileURLToPath } from "node:url";
+import { pathToFileURL } from "node:url";
 import { push } from "drizzle-kit/cli";
-import { drizzle } from "drizzle-orm/bun-sqlite";
+import { drizzle } from "drizzle-orm/libsql";
 import { runBackfillsAsync } from "./backfill";
 
-export const dbFilename = process.env.DB_FILE_NAME;
-if (!dbFilename) {
-    throw new Error("DB_FILE_NAME must be set.");
+export type Database = Awaited<ReturnType<typeof createDatabaseAsync>>;
+
+export async function createDatabaseAsync(dbFilename: string) {
+    const dbExists = await Bun.file(dbFilename).exists();
+    if (!dbExists) {
+        throw new Error(`${dbFilename} does not exist! \nhint: bun run db:push`);
+    }
+
+    // Keep Drizzle's human-readable output so startup failures show the same diagnostics as bun run db:validate.
+    const { stdout, stderr, exitCode } = await Bun.$`bun run db:validate`
+        .env({ ...process.env, DB_FILE_NAME: dbFilename })
+        .nothrow().quiet();
+    if (exitCode !== 0) {
+        throw new Error(`db:validate non-zero exit code ${exitCode}! \nhint: bun run db:push \nstdout: \n${stdout} \nstderr: \n${stderr}`);
+    }
+    if (!stdout.includes("No changes detected")) {
+        throw new Error("db schema is out of sync! \nhint: bun run db:push");
+    }
+
+    const db = await openDatabaseAsync(dbFilename);
+    await runBackfillsAsync(db);
+    return db;
 }
 
-const dbExists = await Bun.file(dbFilename).exists();
-if (!dbExists) {
-    throw new Error(`${dbFilename} does not exist! \nhint: bun run db:push`);
+export async function openDatabaseAsync(filename: string) {
+    const db = drizzle(pathToFileURL(filename).href);
+    await db.$client.execute("PRAGMA journal_mode = WAL");
+    await db.$client.execute("PRAGMA foreign_keys = ON");
+    return db;
 }
-
-const { stdout, stderr, exitCode } = await Bun.$`bun run db:validate`.nothrow().quiet();
-if (exitCode !== 0) {
-    throw new Error(`db:validate non-zero exit code ${exitCode}! \nhint: bun run db:push \nstdout: \n${stdout} \nstderr: \n${stderr}`);
-}
-if (!stdout.includes("No changes detected")) {
-    throw new Error("db schema is out of sync! \nhint: bun run db:push");
-}
-
-export const db = drizzle(dbFilename);
-db.$client.exec("PRAGMA foreign_keys = ON");
-
-await runBackfillsAsync(db);
 
 export * from "./schema";

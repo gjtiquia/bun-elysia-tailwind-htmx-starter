@@ -4,7 +4,7 @@ production
 
 - [bun](https://bun.sh/)
 - [elysia](https://elysiajs.com/)
-- [drizzle with SQLite via Bun SQL](https://orm.drizzle.team/)
+- [drizzle with SQLite via libSQL](https://orm.drizzle.team/)
 - [htmx 4](https://four.htmx.org/)
 - [tailwindcss](https://tailwindcss.com/)
 
@@ -22,11 +22,11 @@ bun create elysia .
 
 ### drizzle
 
-docs: https://orm.drizzle.team/docs/get-started/bun-sqlite-new
+docs: https://orm.drizzle.team/docs/get-started-sqlite
 
 ```bash
 # install packages
-bun add drizzle-orm@rc
+bun add drizzle-orm@rc @libsql/client
 bun add -D drizzle-kit@rc @types/bun
 
 # setup .env and .env.example with DB_FILE_NAME=db.sqlite

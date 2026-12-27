@@ -1,0 +1,79 @@
+# Extending the examples
+
+[Startup](../src/index.ts) configures the database and storage before passing them to the router.
+Read required settings with [requiredEnv](../src/lib/env.ts) there. Pass typed values to constructors, not `process.env`.
+
+## Follow a click
+
+[Counter](../src/features/counter/components/Counter.tsx) renders the initial value.
+`Click me` asks HTMX 4 for [replacement HTML](../src/routes/fragments/counter/increment.tsx).
+`Fetch JSON` uses [a browser script](../src/features/counter/scripts/fetch-count.ts) to display an independent
+[API snapshot](../src/routes/api/count.ts). Both use the same [service](../src/features/counter/service.ts).
+[Why two paths?](adr/0001-html-and-json.md)
+
+- Start with native HTML, then declare HTMX requests on the relevant controls. Use `fetch` when a script needs JSON.
+- Keep server TSX and Tailwind in feature `components/`, browser behavior in `scripts/` with matching `data-js-*` hooks.
+  Wire scripts in [the browser entry](../src/pages/scripts/index.ts).
+  For replaceable forms, [image preview](../src/features/images/scripts/image-preview.ts) listens outside the swap target.
+- Load data at the smallest independently rendered component.
+  [Gallery](../src/features/images/components/Gallery.tsx) loads the list.
+  The [upload form](../src/features/images/components/ImageUploadForm.tsx) replaces itself, including on errors.
+  On success the [handler](../src/routes/fragments/images/upload.tsx) also sends an HTMX 4 partial.
+  It prepends one `GalleryItem` from the inserted row without querying or replacing the rest of the list.
+
+## Add a feature
+
+Start with the [counter service](../src/features/counter/service.ts). A feature's `service.ts` exposes operations to handlers
+and components. It can query Drizzle directly. Keep HTTP status codes, headers and response selection in the routes.
+For queries and transactions, see [what works with `Promise.all` and what fails](../src/db/db.test.ts).
+
+- Inline small, single-use schemas in the router. Give larger ones a named constant in the same file.
+  Extract a feature `model.ts` when multiple routes share a contract. Don't repeat the database schema.
+  The [image service](../src/features/images/service.ts) still checks the contents, even when called without HTTP.
+- Extract independently testable rules under a specific name, like [image-format.ts](../src/features/images/image-format.ts).
+  Leave simple queries with the operation that needs them.
+
+## Add a route
+
+Start at [router.ts](../src/router.ts). Apart from static assets, choose one of three routers by what the caller needs:
+
+- [Pages](../src/routes/_router.ts) return full HTML. Link new pages in [Navigation](../src/pages/components/Navigation.tsx).
+- [API](../src/routes/api/_router.ts) under `/api` returns data, files or signed redirects.
+- [Fragments](../src/routes/fragments/_router.ts) under `/fragments` return partial HTML for HTMX.
+
+Name pages for destinations and APIs for resources. For fragment reads, name the UI being requested.
+For mutations, name the action: `POST /fragments/counter/increment` or `POST /fragments/images/upload`.
+
+Mirror URLs under `src/routes/`. Compose routers with `.use()` and give each child only its own `prefix`.
+For example, [the images API](../src/routes/api/images/_router.ts) declares `/images`, not `/api/images`.
+Reserve `.group()` for routes defined together inline.
+Nested [routers](../src/routes/fragments/_router.ts) default-export `function router`. Let Elysia infer callback types.
+Import handler modules as namespaces, e.g. `import * as upload from "./upload"`.
+The [upload router](../src/routes/fragments/images/_router.ts) checks that `body.image` is a file before calling `upload.POST`.
+Handlers choose the response; components own markup.
+[HTMX 4 swaps error responses](https://four.htmx.org/migration-guide-htmx-4/#error-responses-swap) by default.
+Keep the HTTP error status and return HTML that fits the same target. Use `hx-status` only to change the swap behavior.
+For example, the [upload route](../src/routes/fragments/images/_router.ts) keeps Elysia's 400 for parsing and 422 for validation.
+The handler returns a retry form with 422 for invalid images or 500 if saving fails.
+We borrow [Elysia's service and model roles](https://elysiajs.com/essential/best-practice.html)
+but keep controllers under `src/routes/` so the directory shows the HTTP surface.
+[Pages](../src/pages/CounterPage.tsx) compose features. Use named exports outside routers and suffix async helpers with `Async`.
+
+## Check the change
+
+Use the smallest test that can catch the regression.
+Colocate [focused tests](../src/features/images/image-format.test.ts). Move larger suites into feature-local `tests/`.
+Test HTTP contracts in [tests/http/](../tests/http/counter.test.ts) through the full router, not by importing handlers.
+Keep shared helpers like the [isolated test app](../tests/support/test-app.ts) in `tests/support/`.
+Use `bun test` for the fast feedback loop, including which data a fragment returns.
+Use [Playwright](../tests/browser/) when the browser must decode a file, apply an HTMX swap or download a response.
+[What worked in Happy DOM and what still needed Chromium](experiments/happy-dom.md).
+When existing nodes must survive a swap, keep a handle to the original node. A locator alone can match a replacement.
+Assert outcomes rather than incidental copy or classes.
+If another checkout is using the browser test port, run `BROWSER_TEST_PORT=4180 bun run test:browser`.
+
+## Remove an example
+
+Remove its page, navigation link, home page description, route registrations and handlers, feature folder and browser initializer.
+Remove the corresponding HTTP and browser tests.
+Remove its table only if you no longer need the data. The storage adapters don't depend on the gallery.

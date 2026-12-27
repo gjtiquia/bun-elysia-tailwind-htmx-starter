@@ -2,30 +2,35 @@
     "name": "bun-elysia-tailwind-htmx-starter",
     "version": "1.0.50",
     "scripts": {
-        "start": "NODE_ENV=production bun run build && NODE_ENV=production bun run src/index.tsx",
+        "start": "NODE_ENV=production bun run build && NODE_ENV=production bun run src/index.ts",
         "dev": "tsc --noEmit && concurrently 'bun run dev:server' 'bun run dev:tailwind' 'bun run dev:scripts'",
-        "dev:server": "NODE_ENV=development bun run --watch src/index.tsx",
+        "dev:server": "NODE_ENV=development bun run --watch src/index.ts",
         "dev:tailwind": "tailwindcss -i ./src/pages/input.css -o ./src/pages/public/styles.css --watch",
         "dev:scripts": "bun build ./src/pages/scripts/index.ts --outdir ./src/pages/public/ --watch",
         "build": "tsc --noEmit && bun run build:tailwind && bun run build:scripts",
         "build:tailwind": "tailwindcss -i ./src/pages/input.css -o ./src/pages/public/styles.css",
         "build:scripts": "bun build ./src/pages/scripts/index.ts --outdir ./src/pages/public/",
+        "test:browser": "bun run build && playwright test",
+        "test:s3": "BROWSER_TEST_S3=1 bun run test:browser",
         "db:push": "drizzle-kit push",
         "db:validate": "drizzle-kit push --explain"
     },
     "dependencies": {
         "@elysia/html": "^1.4.1",
         "@elysia/static": "^1.4.11",
+        "@libsql/client": "^0.18.0",
         "dotenv": "^17.4.2",
         "drizzle-kit": "1.0.0-rc.4",
         "drizzle-orm": "^1.0.0-rc.4",
         "elysia": "latest"
     },
     "devDependencies": {
+        "@playwright/test": "1.61.0",
         "@tailwindcss/cli": "^4.3.3",
         "@types/bun": "^1.4.2",
         "bun-types": "latest",
         "concurrently": "^10.0.4",
+        "emulates": "1.9.1",
         "prettier": "^3.9.6",
         "prettier-plugin-tailwindcss": "^0.8.1",
         "tailwindcss": "^4.3.3"

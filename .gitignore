@@ -44,3 +44,8 @@ package-lock.json
 /.env
 /db.sqlite
 /data
+/db.sqlite-shm
+/db.sqlite-wal
+/db.sqlite-journal
+/test-results
+/playwright-report
