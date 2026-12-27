@@ -1,7 +1,7 @@
-- backup db...? (reuse s3 / storage)
+- basic auth...? something not exactly tied to a certain service maybe...? or perhaps email... (resend)? or auth code...? lowkeybudget did something similar i think
 - migrations...?
 - ui consistencies...? want to encourage consistent ui without forcing a ui framework or theme
-- basic auth...? something not exactly tied to a certain service maybe...? or perhaps email... (resend)? or auth code...? lowkeybudget did something similar i think
 - web sockets...?
 - client-side image processing...?
 - on hover preloading and browser side html caching
+- stripe integration...?
