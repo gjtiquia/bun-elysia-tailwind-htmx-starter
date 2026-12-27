@@ -2,6 +2,7 @@
 
 For setup and commands see the [README](../README.md). To add or remove a feature, start with [architecture](architecture.md).
 
+[Report a failure](architecture.md#report-failures) or [debug a request on a VPS](operations.md).
 For comparisons and past results, see [experiments](experiments/README.md).
 
 ## Before review
@@ -16,6 +17,9 @@ Each command lives under `scripts/<command>/` with an `index.ts`. ESLint policie
 Give each custom rule a `<rule-id>.rule.ts` file and a sibling `<rule-id>.test.ts`.
 [Bun](../bunfig.toml) skips these folders during `bun test`. The tooling command searches both recursively.
 [Why the tests moved](experiments/tool-ownership.md)
+
+ESLint flags whole environment dumps and [internal errors in HTTP responses](../eslint/errors/no-error-response.test.ts).
+It checks direct uses, not data flow through helpers or intermediate strings. Test the actual response too.
 
 Before extracting or moving code, run `bun run inspect GalleryItem` or pass a path like `src/features/images`.
 The [report](../scripts/inspect-consumers/index.ts) searches the original declaration's path or name, not import aliases.

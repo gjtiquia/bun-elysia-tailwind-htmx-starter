@@ -4,17 +4,20 @@ import { asyncNaming } from "./eslint/async/async-naming.config";
 import { namedQueryResult } from "./eslint/database/named-query-result.rule";
 import { noDirectWrapperReturn } from "./eslint/errors/no-direct-wrapper-return.rule";
 import { noDiscardedResult } from "./eslint/errors/no-discarded-result.rule";
+import { noErrorResponse } from "./eslint/errors/no-error-response.rule";
 import { noNestedResult } from "./eslint/errors/no-nested-result.rule";
 import { noRawCatch } from "./eslint/errors/no-raw-catch.config";
 import { browserImportsConfig } from "./eslint/imports/browser-imports.config";
 import { infrastructureImportsConfig } from "./eslint/imports/infrastructure-imports.config";
 import { productionImportsConfig } from "./eslint/imports/production-imports.config";
+import { environmentDump } from "./eslint/logging/environment-dump.config";
 
 export const starterRules = {
     "no-direct-wrapper-return": noDirectWrapperReturn,
     "no-discarded-result": noDiscardedResult,
     "no-nested-result": noNestedResult,
     "named-query-result": namedQueryResult,
+    "no-error-response": noErrorResponse,
 };
 
 const tests = ["**/*.test.*", "**/tests/**"];
@@ -50,8 +53,20 @@ const config: Config = [
     },
     {
         files: source,
-        ignores: [...tests, "src/lib/try-catch.ts"],
-        rules: { "no-restricted-syntax": ["error", noRawCatch, asyncNaming] },
+        ignores: [...tests, "src/lib/try-catch/index.ts"],
+        rules: {
+            "no-restricted-syntax": [
+                "error",
+                noRawCatch,
+                asyncNaming,
+                environmentDump,
+            ],
+        },
+    },
+    {
+        files: ["src/{router,routes/**/*}.{ts,tsx,mts,cts}"],
+        ignores: tests,
+        rules: { "starter/no-error-response": "error" },
     },
     {
         files: ["src/features/**/service.{ts,mts,cts}"],

@@ -1,4 +1,4 @@
-// src/lib/try-catch.ts
+// src/lib/try-catch/index.ts
 async function tryCatchAsync(fn) {
   try {
     const data = await fn();

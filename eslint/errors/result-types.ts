@@ -4,7 +4,7 @@ import type ts from "typescript";
 function fromAdapter(declaration: ts.Declaration) {
     return declaration
         .getSourceFile()
-        .fileName.endsWith("/src/lib/try-catch.ts");
+        .fileName.endsWith("/src/lib/try-catch/index.ts");
 }
 
 export function isResult(type: ts.Type | undefined) {

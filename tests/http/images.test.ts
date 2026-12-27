@@ -1,5 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
 import { imagesTable } from "../../src/db/schema";
+import { logger } from "../../src/lib/logger";
 import { createTestAppAsync } from "../support/test-app";
 
 test("the image API lists existing metadata without reading stored files", async () => {
@@ -116,12 +117,13 @@ test("a storage failure is logged without exposing it to the browser", async () 
 
     const error = new Error("storage unavailable");
     storage.file = () => ({ data: null, error });
-    using log = spyOn(console, "error").mockImplementation(() => {});
+    using log = spyOn(logger, "error").mockImplementation(() => {});
     const response = await app.handle(
         new Request("http://localhost/api/images/1"),
     );
     expect(response.status).toBe(500);
     expect(await response.text()).not.toContain(error.message);
+    expect(log).toHaveBeenCalledTimes(1);
     expect(log).toHaveBeenCalledWith("Failed to open image", error);
 });
 
@@ -165,7 +167,9 @@ test("an upload returns only the new item; rejected files return only a retry fo
     const first = await uploadAsync("first.png", 200);
     expect(first).toContain("first.png");
 
+    using log = spyOn(logger, "error").mockImplementation(() => {});
     const rejected = await uploadAsync("wrong.jpg", 422);
+    expect(log).not.toHaveBeenCalled();
     expect(rejected).toContain('type="file"');
     expect(rejected).not.toContain("first.png");
     expect(await db.$count(imagesTable)).toBe(1);
@@ -196,9 +200,9 @@ test("a failed metadata insert returns a 500 retry form", async () => {
     const { app, db } = await createTestAppAsync();
     await db.$client.execute("PRAGMA query_only = ON");
     const body = new FormData();
-    body.set("image", Bun.file("tests/fixtures/pixel.png"), "pixel.png");
+    body.set("image", Bun.file("tests/fixtures/pixel.png"), "private-name.png");
 
-    using log = spyOn(console, "error").mockImplementation(() => {});
+    using log = spyOn(logger, "error").mockImplementation(() => {});
     const response = await app.handle(
         new Request("http://localhost/fragments/images/upload", {
             method: "POST",
@@ -207,7 +211,17 @@ test("a failed metadata insert returns a 500 retry form", async () => {
     );
     expect(response.status).toBe(500);
     expect(response.headers.get("content-type")).toContain("text/html");
-    expect(await response.text()).toContain('type="file"');
+    const html = await response.text();
+    expect(html).toContain('type="file"');
+    expect(html).not.toContain("private-name.png");
+    expect(html).not.toContain("insert into");
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith(
+        "Image upload failed",
+        expect.objectContaining({
+            cause: expect.objectContaining({ code: "SQLITE_READONLY" }),
+        }),
+    );
 });
 
 test("a text field instead of a file returns a retry form without the gallery", async () => {

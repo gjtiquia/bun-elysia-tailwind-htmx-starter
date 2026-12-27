@@ -12,7 +12,7 @@ test("name wrapper results before returning; batches can collect results from ca
         const batch = await Promise.all(["/a", "/b"].map(url => attempt(() => fetch(url))));
         for (const result of batch) if (result.error) console.error(result.error);
     `,
-        ["src/lib/try-catch.ts"],
+        ["src/lib/try-catch/index.ts"],
     );
     expect(messages.map((message) => message.line)).toEqual([3, 4]);
     for (const message of messages)

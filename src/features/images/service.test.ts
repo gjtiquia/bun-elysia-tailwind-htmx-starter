@@ -3,6 +3,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createTestDirectory } from "../../../tests/support/test-directory";
 import { createTestDatabaseAsync } from "../../../tests/support/test-database";
+import { logger } from "../../lib/logger";
 import { createLocalStorage } from "../../storage/local";
 import { listImagesAsync, uploadImageAsync } from "./service";
 
@@ -82,9 +83,10 @@ test("cleanup failure is logged without replacing the database failure", async (
     };
 
     const storage = { file: () => ({ data: destination, error: null }) };
-    using log = spyOn(console, "error").mockImplementation(() => {});
+    using log = spyOn(logger, "error").mockImplementation(() => {});
     const { error } = await uploadImageAsync(db, storage, file);
     expect(error).toMatchObject({ cause: { code: "SQLITE_READONLY" } });
+    expect(log).toHaveBeenCalledTimes(1);
     expect(log).toHaveBeenCalledWith(
         "Failed to clean up uploaded file",
         cleanupError,

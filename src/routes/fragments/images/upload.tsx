@@ -1,6 +1,7 @@
 import type { Context } from "elysia";
 import { Html } from "@elysia/html";
 import type { Database } from "../../../db";
+import { logger } from "../../../lib/logger";
 import type { Storage } from "../../../storage";
 import { GalleryItem } from "../../../features/images/components/Gallery";
 import { ImageUploadForm } from "../../../features/images/components/ImageUploadForm";
@@ -24,7 +25,7 @@ export async function POST(
     }
 
     if (error) {
-        console.error("Image upload failed", error);
+        logger.error("Image upload failed", error);
         set.status = 500;
         return <ImageUploadForm error="Could not save the image." />;
     }

@@ -44,7 +44,7 @@ The browser can observe a lost draft. A rule banning a particular HTMX swap cann
   This was a reconstruction, not a replay of every intermediate working tree or conversation.
 - Three JSON count imports and two text storage services already distinguished expected and operational failures well.
   The initial checks found no violations in those or the first three bookmark drafts.
-  Keep the [executable error examples](../../src/lib/try-catch.test.ts) rather than adding a larger checklist.
+  Keep the [executable error examples](../../src/lib/try-catch/index.test.ts) rather than adding a larger checklist.
 - Two independent bookmark implementations continued through editing, search and CSV export and then text attachments.
   Both reached nine passing browser tests. Both invented a 256 KiB limit the request didn't specify.
   We repeated the attachment request from the same pre-attachment source with and without one scope reminder.

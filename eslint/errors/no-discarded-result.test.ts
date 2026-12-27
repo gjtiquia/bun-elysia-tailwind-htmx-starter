@@ -17,7 +17,7 @@ test("report dropped Results, not stored values or unrelated data/error objects"
         function unrelated() { return { data: 1, error: null }; }
         unrelated();
     `,
-        ["src/lib/try-catch.ts"],
+        ["src/lib/try-catch/index.ts"],
     );
     expect(messages.map((message) => message.line)).toEqual([5, 6, 7]);
     for (const message of messages)

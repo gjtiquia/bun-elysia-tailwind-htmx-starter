@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { tryCatchAsync, tryCatchSync, type Result } from "./try-catch";
+import { tryCatchAsync, tryCatchSync, type Result } from "./index";
 
 test("pass a callback to tryCatchAsync and check the error before using the value", async () => {
     const { data, error } = await tryCatchAsync(() => Promise.resolve("hello"));

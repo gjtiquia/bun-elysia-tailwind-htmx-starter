@@ -58,6 +58,20 @@ bun run db:push
 bun run db:studio
 ```
 
+## debugging
+
+Run `bun run dev` and watch the terminal. On a VPS with systemd, replace `myapp` with your service name.
+
+```bash
+# check recent application logs
+journalctl -u myapp --since "1 hour ago"
+
+# watch the app and Caddy while reproducing a problem
+journalctl -u myapp -u caddy -f
+```
+
+[Enable Caddy access logs and diagnose a failed request](docs/operations.md)
+
 ## project docs
 
 - [project tech stack](./TECH_STACK.md)

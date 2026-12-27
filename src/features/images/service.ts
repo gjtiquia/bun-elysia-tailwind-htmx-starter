@@ -1,6 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import type { Database } from "../../db";
 import { imagesTable } from "../../db/schema";
+import { logger } from "../../lib/logger";
 import { tryCatchAsync, type Result } from "../../lib/try-catch";
 import {
     deleteIfExistsAsync,
@@ -77,7 +78,7 @@ export async function uploadImageAsync(
 async function cleanupFailedUploadAsync(file: StorageFile) {
     const error = await deleteIfExistsAsync(file);
     if (error) {
-        console.error("Failed to clean up uploaded file", error);
+        logger.error("Failed to clean up uploaded file", error);
     }
 }
 

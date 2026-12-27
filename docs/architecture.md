@@ -1,7 +1,7 @@
 # Extending the examples
 
 [Startup](../src/index.ts) configures the database and storage before passing them to the router.
-Read required settings with [requiredEnv](../src/lib/env.ts) there. Pass typed values to constructors, not `process.env`.
+Read required settings with [requiredEnv](../src/lib/env/index.ts) there. Pass typed values to constructors, not `process.env`.
 Missing or blank required settings throw. For database and server failures, log the error and exit at the call site.
 
 ## Follow a click
@@ -36,7 +36,7 @@ For queries and transactions, see [what works with `Promise.all` and what fails]
 
 ## Error handling
 
-Use [Result examples](../src/lib/try-catch.test.ts) when a caller needs to act on a failure.
+Use [Result examples](../src/lib/try-catch/index.test.ts) when a caller needs to act on a failure.
 Check `error` before using `data`: zero can be a success. Use `undefined` or `null` for ordinary absence.
 If there's nothing to return on success, an `Error | null` can suffice, as in [file cleanup](../src/storage/index.ts).
 
@@ -54,6 +54,18 @@ If there's nothing to return on success, an `Error | null` can suffice, as in [f
   If upload cleanup fails, log that failure separately and return the original database error.
 - [Drizzle commits when a transaction callback returns](../src/db/db.test.ts), even if it returns an error value.
   Throw inside the callback when rollback is required. Handle the rejection outside the transaction.
+
+### Report failures
+
+- Use [logger](../src/lib/logger/index.ts) for messages worth keeping. Use `console` for temporary debugging.
+  [Log an operational failure](../src/routes/fragments/images/upload.tsx) once, where you handle it:
+  `logger.error("Image upload failed", error)`. Pass the original error. If propagating it, let the caller log it.
+- Keep expected rejections quiet. Return a safe message, not the underlying exception.
+  The [router](../src/router.ts) logs unexpected throws and rejections, not returned error values or explicit 500 responses.
+  Only `NODE_ENV=development` lets Elysia show unexpected error details to clients. Don't expose the dev server publicly.
+- [Force the failure](../tests/http/counter.test.ts) and check both the response and the diagnostic.
+  [Environment tests](../tests/http/errors.test.ts) exercise the same endpoint with different router settings.
+  [Read the logs](operations.md) for request history, error codes and stack frames.
 
 ## Add a route
 

@@ -4,10 +4,10 @@ import { createLocalStorage } from "../../src/storage/local";
 import { createTestDatabaseAsync } from "./test-database";
 import { createTestDirectory } from "./test-directory";
 
-export async function createTestAppAsync() {
+export async function createTestAppAsync(environment?: string) {
     const db = await createTestDatabaseAsync(createTestDirectory());
     onTestFinished(() => db.$client.close());
 
     const storage = createLocalStorage(createTestDirectory());
-    return { app: router(db, storage), db, storage };
+    return { app: router(db, storage, environment), db, storage };
 }

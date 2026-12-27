@@ -1,4 +1,5 @@
 import type { Database } from "../../../db";
+import { logger } from "../../../lib/logger";
 import type { Storage } from "../../../storage";
 import { fileResponseAsync } from "../../../storage/file-response";
 import { findImageKeyAsync } from "../../../features/images/service";
@@ -26,7 +27,7 @@ export async function GET(
 
     const { data: file, error } = storage.file(key);
     if (error) {
-        console.error("Failed to open image", error);
+        logger.error("Failed to open image", error);
         return new Response(null, { status: 500 });
     }
 

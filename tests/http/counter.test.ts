@@ -1,4 +1,5 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
+import { logger } from "../../src/lib/logger";
 import { createTestAppAsync } from "../support/test-app";
 
 test("increments persist from the HTML fragment to the JSON endpoint", async () => {
@@ -25,4 +26,23 @@ test("increments persist from the HTML fragment to the JSON endpoint", async () 
         );
         expect(await snapshot.json()).toEqual({ count });
     }
+});
+
+test("an unexpected database failure is reported once, without sending details to the client", async () => {
+    const { app, db } = await createTestAppAsync("production");
+    await db.$client.execute("PRAGMA query_only = ON");
+
+    using log = spyOn(logger, "error").mockImplementation(() => {});
+    const response = await app.handle(
+        new Request("http://localhost/fragments/counter/increment", {
+            method: "POST",
+        }),
+    );
+    expect(response.status).toBe(500);
+    expect(await response.text()).not.toContain("SQLITE_READONLY");
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith(
+        "POST /fragments/counter/increment",
+        expect.objectContaining({ code: "SQLITE_READONLY" }),
+    );
 });

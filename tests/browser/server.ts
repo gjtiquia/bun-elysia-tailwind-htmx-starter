@@ -15,7 +15,7 @@ process.on("exit", () => {
 });
 
 const storage = await createTestStorageAsync();
-router(db, storage).listen({
+router(db, storage, process.env.NODE_ENV).listen({
     hostname: "127.0.0.1",
     port: Number(requiredEnv("PORT")),
 });

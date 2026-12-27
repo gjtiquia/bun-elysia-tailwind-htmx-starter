@@ -33,6 +33,7 @@
         "@playwright/test": "1.61.0",
         "@tailwindcss/cli": "^4.3.3",
         "@types/bun": "^1.4.2",
+        "@typescript-eslint/type-utils": "^8.77.0",
         "@typescript-eslint/utils": "^8.77.0",
         "bun-types": "latest",
         "concurrently": "^10.0.4",
