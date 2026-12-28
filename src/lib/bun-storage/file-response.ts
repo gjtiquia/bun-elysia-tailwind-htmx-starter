@@ -6,7 +6,7 @@ type FileResponseOptions = {
     signedUrlExpiresInSeconds: number;
 };
 
-export async function fileResponseAsync(
+export async function createFileResponseAsync(
     file: StorageFile,
     options: FileResponseOptions,
 ) {

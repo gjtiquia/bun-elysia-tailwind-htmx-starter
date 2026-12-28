@@ -1,7 +1,7 @@
 import { S3Client } from "bun";
 import { expect, onTestFinished, spyOn, test } from "bun:test";
 import { createS3Storage } from "./s3";
-import { fileResponseAsync } from "./file-response";
+import { createFileResponseAsync } from "./file-response";
 
 const credentials = {
     endpoint: "https://storage.invalid",
@@ -17,7 +17,7 @@ test.each(["inline", "attachment"] as const)(
     async (disposition) => {
         const { data: file, error } = storage.file("photo.jpg");
         if (error) throw error;
-        const response = await fileResponseAsync(file, {
+        const response = await createFileResponseAsync(file, {
             disposition,
             signedUrlExpiresInSeconds: 120,
         });
@@ -50,7 +50,7 @@ test("presigns a prefixed S3 key but uses the filename in the disposition", asyn
     const { data: file, error } = storage.file("photo.jpg");
     if (error) throw error;
 
-    const response = await fileResponseAsync(file, {
+    const response = await createFileResponseAsync(file, {
         disposition: "attachment",
         signedUrlExpiresInSeconds: 60,
     });

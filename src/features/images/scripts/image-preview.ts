@@ -1,6 +1,6 @@
 import { tryCatchAsync } from "../../../lib/try-catch";
 import {
-    imageFormatForFilename,
+    findImageFormatForFilename,
     invalidImageMessage,
 } from "../supported-images";
 
@@ -30,7 +30,7 @@ export function initImagePreview() {
         if (!file) return;
 
         errorElement.textContent = invalidImageMessage;
-        if (!imageFormatForFilename(file.name)) {
+        if (!findImageFormatForFilename(file.name)) {
             errorElement.hidden = false;
             return;
         }

@@ -14,20 +14,31 @@ cp .env.example .env
 # setup db
 bun run db:push
 
-# start server at port 5000
-PORT=5000 bun run start
+# start the app and local mailbox
+bun run dev
 ```
 
-Open http://127.0.0.1:5000. Keep the demo local: anyone with access can upload and download files.
+Open the app URL printed at startup and choose Account. Use any test address.
+Read the code at the printed Mailbox URL.
+Use trusted networks only: uploads are public and anyone with mailbox access can sign in.
 
 ## commands
 
 ```bash
-# start server at port 3000
+# production server at port 3000 by default (requires auth and email settings in .env.example)
 bun run start
 
-# dev server at port 3000
+# start server at port 5000 (on a VPS, point Caddy at 127.0.0.1:5000)
+PORT=5000 bun run start
+
+# dev server with local email (starts at PORT or 3000, tries the next port if busy)
 bun run dev
+
+# expose the app, mailbox and emulator controls on all IPv4 interfaces (Wi-Fi, Tailscale, etc.)
+bun run dev:network
+
+# or run the mailbox separately, then paste the printed dev:app command in another terminal
+bun run dev:services
 
 # typecheck and generate build artifacts
 bun run build
@@ -85,6 +96,7 @@ journalctl -u myapp -u caddy -f
 - [project tech stack](./TECH_STACK.md)
 - [project code conventions](./CODE_CONVENTIONS.md)
 - [extend or remove the examples](./docs/architecture.md)
+- [sign in and configure real email](./docs/authentication.md)
 - [switch to S3](./docs/README.md#storage)
 - [back up and restore a database](./docs/backups.md)
 - [engineering references](./docs/references/README.md)

@@ -27,7 +27,10 @@ export function BaseLayout(props: BaseLayoutProps) {
                     rel="stylesheet"
                     href={`/public/styles.css?v=${version}`}
                 />
-                <script defer src={`/public/index.js?v=${version}`}></script>
+                <script
+                    type="module"
+                    src={`/public/index.js?v=${version}`}
+                ></script>
                 <title>{props.title}</title>
             </head>
             <body>

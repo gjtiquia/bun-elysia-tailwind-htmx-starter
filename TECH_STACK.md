@@ -5,11 +5,14 @@ production
 - [bun](https://bun.sh/)
 - [elysia](https://elysiajs.com/)
 - [drizzle with SQLite via libSQL](https://orm.drizzle.team/)
+- [Better Auth email OTP](https://better-auth.com/docs/plugins/email-otp)
+- [Resend](https://resend.com/docs/send-with-nodejs)
 - [htmx 4](https://four.htmx.org/)
 - [tailwindcss](https://tailwindcss.com/)
 
 DX
 
+- [emulates](https://emulates.dev/) for Resend and S3
 - formatter: [prettier](https://prettier.io/)
 
 ## setup steps

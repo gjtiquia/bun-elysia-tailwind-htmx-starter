@@ -14,7 +14,7 @@ export default function router(db: Database, storage: Storage) {
             error({ code }) {
                 if (code !== "VALIDATION" && code !== "PARSE") return;
 
-                return upload.validationErrorFragment();
+                return upload.renderValidationError();
             },
         },
     );

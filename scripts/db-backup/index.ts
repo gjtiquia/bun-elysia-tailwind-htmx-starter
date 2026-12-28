@@ -5,13 +5,13 @@ import { requiredEnv } from "../../src/lib/env";
 import { logger } from "../../src/lib/logger";
 import { tryCatchAsync } from "../../src/lib/try-catch";
 import { createBackupStorage } from "../../storage.config";
-import { backupFilename, createSnapshotAsync } from "./snapshot";
+import { createBackupFilename, createSnapshotAsync } from "./snapshot";
 import { createTemporarySnapshot } from "./temporary-snapshot";
 
 process.umask(0o077);
 const dbFilename = requiredEnv("DB_FILE_NAME");
 const storage = createBackupStorage();
-const filename = backupFilename();
+const filename = createBackupFilename();
 
 const error = await backupDatabaseAsync();
 if (error) {

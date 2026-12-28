@@ -5,7 +5,7 @@ test("keep internal errors out of HTTP bodies, not out of server logs", async ()
     const messages = await lintSourceAsync(
         "src/routes/api/count.ts",
         `
-        function POST(failure: Error, cause: Readonly<Error>, input: { message: string }) {
+        export function POST(failure: Error, cause: Readonly<Error>, input: { message: string }) {
             status(500, failure.message);
             new Response(cause.stack, { status: 500 });
             Response.json({ error: failure }, { status: 500 });
@@ -45,12 +45,15 @@ test("don't render exception details in retry forms or JSON", async () => {
     const messages = await lintSourceAsync(
         "src/routes/fragments/upload.tsx",
         `
-        function POST(error?: Error) {
+        export function POST(error?: Error) {
             if (retry && error) return <Retry error={error.message} />;
             if (invalid) return <Retry error="Choose a file." />;
             return Response.json({ message: error?.message });
         }
     `,
     );
-    expect(messages.map(({ line }) => line)).toEqual([3, 5]);
+    const leaks = messages.filter(
+        ({ ruleId }) => ruleId === "starter/no-error-response",
+    );
+    expect(leaks.map(({ line }) => line)).toEqual([3, 5]);
 });

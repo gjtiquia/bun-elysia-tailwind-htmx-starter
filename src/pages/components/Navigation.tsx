@@ -12,6 +12,9 @@ export function Navigation() {
             <a class="underline" href="/images">
                 Images
             </a>
+            <a class="underline" href="/account">
+                Account
+            </a>
         </nav>
     );
 }

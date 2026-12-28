@@ -3,14 +3,17 @@
     "version": "1.0.50",
     "scripts": {
         "start": "NODE_ENV=production bun run build && NODE_ENV=production bun run src/index.ts",
-        "dev": "tsc --noEmit && concurrently 'bun run dev:server' 'bun run dev:tailwind' 'bun run dev:scripts'",
+        "dev": "tsc --noEmit && NODE_ENV=development bun scripts/dev/index.ts",
+        "dev:network": "tsc --noEmit && NODE_ENV=development bun scripts/dev/index.ts network",
+        "dev:services": "NODE_ENV=development bun scripts/dev/index.ts services",
+        "dev:app": "tsc --noEmit && NODE_ENV=development bun scripts/dev/index.ts app",
         "dev:server": "NODE_ENV=development bun run --watch src/index.ts",
-        "dev:tailwind": "tailwindcss -i ./src/pages/input.css -o ./src/pages/public/styles.css --watch",
+        "dev:tailwind": "tailwindcss -i ./src/pages/input.css -o ./src/pages/public/styles.css --watch=always",
         "dev:scripts": "bun build ./src/pages/scripts/index.ts --outdir ./src/pages/public/ --watch",
         "build": "tsc --noEmit && bun run build:tailwind && bun run build:scripts",
         "build:tailwind": "tailwindcss -i ./src/pages/input.css -o ./src/pages/public/styles.css",
         "build:scripts": "bun build ./src/pages/scripts/index.ts --outdir ./src/pages/public/",
-        "lint": "bun scripts/verify-typescript-sources/index.ts && eslint src tests scripts eslint \"*.{ts,tsx,mts,cts}\"",
+        "lint": "bun scripts/verify-typescript-sources/index.ts && bun scripts/verify-source-layout/index.ts && eslint src tests scripts eslint \"*.{ts,tsx,mts,cts}\"",
         "inspect": "bun scripts/inspect-consumers/index.ts",
         "check": "bun run lint && bun test && bun run build && bun run test:tools",
         "test:tools": "bun test --path-ignore-patterns=\"\" ./eslint ./scripts",
@@ -27,10 +30,12 @@
         "@elysia/html": "^1.4.1",
         "@elysia/static": "^1.4.11",
         "@libsql/client": "^0.18.0",
+        "better-auth": "1.7.6",
         "dotenv": "^17.4.2",
         "drizzle-kit": "1.0.0-rc.4",
         "drizzle-orm": "^1.0.0-rc.4",
-        "elysia": "latest"
+        "elysia": "latest",
+        "resend": "6.30.0"
     },
     "devDependencies": {
         "@playwright/test": "1.61.0",
@@ -50,4 +55,3 @@
         "typescript-eslint": "^8.77.0"
     }
 }
-

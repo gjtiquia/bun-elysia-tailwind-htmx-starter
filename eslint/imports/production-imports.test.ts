@@ -21,6 +21,7 @@ test.each([
         import "./contest";
         import "./test-data";
         import "package/tests/client";
+        export function GET() {}
     `,
     );
     expect(messages.map((message) => message.line)).toEqual([

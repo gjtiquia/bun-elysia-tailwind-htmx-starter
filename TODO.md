@@ -1,3 +1,4 @@
+- CHANGELOG.md, so projects using the starter can update if starter updates, or starter can pull from those other projects as well, bi-directional influence
 - basic auth...? something not exactly tied to a certain service maybe...? or perhaps email... (resend)? or auth code...? lowkeybudget did something similar i think
 - migrations...?
 - ui consistencies...? want to encourage consistent ui without forcing a ui framework or theme

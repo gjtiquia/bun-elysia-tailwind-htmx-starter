@@ -1,7 +1,7 @@
 import type { Database } from "../../../db";
 import { logger } from "../../../lib/logger";
 import type { Storage } from "../../../lib/bun-storage";
-import { fileResponseAsync } from "../../../lib/bun-storage/file-response";
+import { createFileResponseAsync } from "../../../lib/bun-storage/file-response";
 import { findImageKeyAsync } from "../../../features/images/service";
 
 // The browser follows the redirect immediately, so the signed link only needs to last a minute.
@@ -31,7 +31,7 @@ export async function GET(
         return new Response(null, { status: 500 });
     }
 
-    return fileResponseAsync(file, {
+    return createFileResponseAsync(file, {
         disposition,
         signedUrlExpiresInSeconds,
     });

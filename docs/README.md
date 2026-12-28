@@ -3,13 +3,15 @@
 For setup and commands see the [README](../README.md). To add or remove a feature, start with [architecture](architecture.md).
 
 [Report a failure](architecture.md#report-failures) or [debug a request on a VPS](operations.md).
-For comparisons and past results, see [experiments](experiments/README.md).
+[Sign in locally, configure real mail or deploy](authentication.md). [Inspect cookies](cookies.md).
+For options and past results, see [research](research/README.md) and [experiments](experiments/README.md).
 For reusable engineering concepts, see [references](references/README.md).
 
 ## Before review
 
 Use `bun test` while iterating. Run `bun run check` before review and the separate [browser tests](#test-storage) for UI.
-Run `bun run lint` for the [source check](../scripts/verify-typescript-sources/index.ts) and [ESLint](../eslint.config.ts).
+Run `bun run lint` for [TypeScript sources](../scripts/verify-typescript-sources/index.ts),
+[source layout](../scripts/verify-source-layout/index.ts) and [ESLint](../eslint.config.ts).
 Use TypeScript for root scripts, config and code under `src/`, `scripts/`, `eslint/` and `tests/`, including the tools themselves.
 Only the generated browser bundle and vendored HTMX are exempt from the JavaScript file check.
 [Portable packages](../src/lib/README.md) can import each other.
@@ -32,6 +34,13 @@ Without a search it shows uses between feature folders and single-consumer expor
 One consumer is a reason to look, not a reason to inline. A route, component or independently testable rule can still belong apart.
 See [what the checks miss](experiments/engineering-feedback.md).
 
+## Runtime files
+
+Use the gitignored `temp/` for disposable working files in development or production.
+Each operation owns its directory and cleanup. For example, [the watcher](experiments/development-ports.md) keeps its port
+in `temp/dev/session-*/port` so a restart can reuse it without coordinating with other runs.
+After stopping all processes, you can delete `temp/`. Keep persistent files in `data/` and the database, never in `temp/`.
+
 ## Database
 
 Drizzle uses libSQL with a local SQLite file. Set `DB_FILE_NAME` to a path, not a URL.
@@ -42,12 +51,12 @@ They use the [real connection](../src/db/index.ts) but own their table. Feature 
 
 [Back up, list and restore SQLite snapshots](backups.md), including a production copy for local inspection.
 
-Edit [the schema](../src/db/schema.ts). The server refuses to start with pending changes.
+Declare all application tables directly in [the schema](../src/db/schema.ts). The server refuses to start with pending changes.
 Review `bun run db:validate` before applying `bun run db:push` to your local database. Removing a table can delete data.
 
 ## Browser assets
 
-Edit [the CSS entry](../src/pages/input.css) and [browser scripts](../src/pages/scripts/index.ts), then run `bun run build`.
+Edit [the CSS entry](../src/pages/input.css) and [browser entry](../src/pages/scripts/index.ts), then run `bun run build`.
 Tailwind scans TypeScript and TSX under `src/`, excluding colocated `*.test.*` files.
 If you introduce a different template language or source root, register it in the CSS entry.
 Commit the rebuilt CSS and JS with their sources. [HTMX 4](https://four.htmx.org/docs) is vendored separately.
@@ -105,6 +114,7 @@ See [what we tried with three S3 servers](experiments/s3-emulators.md).
 - Setup and everyday commands belong in the root README. Update the closest topic for contributor workflows.
   Add a page for a distinct task only, and link it here.
 - Put cross-project engineering concepts and tradeoffs in [references](references/README.md).
+- Put project-specific comparisons of options in [research](research/README.md).
 - For reusable evidence from a comparison or prototype, follow the [experiment guide](experiments/README.md#when-to-write-a-note).
 - When competing meanings would change behavior, define the preferred domain term in a root `GLOSSARY.md`.
 - For a costly, surprising tradeoff, add the next numbered [decision record](adr/0001-html-and-json.md) in `docs/adr/`.

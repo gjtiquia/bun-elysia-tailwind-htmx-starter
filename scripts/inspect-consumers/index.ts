@@ -21,9 +21,9 @@ for (const { name, file, local, consumers } of declarations) {
     const production = [...consumers].filter(
         ([, consumer]) => consumer.kind !== "test",
     );
-    const owner = feature(file);
+    const owner = findFeatureName(file);
     const crossing = production.some(([path]) => {
-        const consumer = feature(path);
+        const consumer = findFeatureName(path);
         return owner && consumer && owner !== consumer;
     });
     const singleConsumer =
@@ -47,7 +47,7 @@ console.log(
         "No matches. Try bun run inspect src/ to see all declarations.",
 );
 
-function feature(file: string) {
+function findFeatureName(file: string) {
     return /^src\/features\/([^/]+)\//.exec(file)?.[1];
 }
 

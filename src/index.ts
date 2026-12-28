@@ -1,14 +1,25 @@
 import "dotenv/config";
+import { createAuthConfig } from "../auth.config";
+import { createEmailService } from "../email.config";
+import { createAuth } from "./features/auth/service";
 import { createDatabaseAsync } from "./db";
 import { requiredEnv } from "./lib/env";
 import { logger } from "./lib/logger";
-import { tryCatchSync } from "./lib/try-catch";
+import { getDevelopmentHosts } from "./features/server/dev-hosts";
+import { listenOnHosts, listenOnPort } from "./features/server/listen";
 import router from "./router";
 import { createAppStorage } from "../storage.config";
+
+const environment = process.env.NODE_ENV;
+const devHosts =
+    environment === "development"
+        ? getDevelopmentHosts(process.argv.includes("--network")).app
+        : undefined;
 
 const dbFilename = requiredEnv("DB_FILE_NAME");
 
 const storage = createAppStorage();
+const email = createEmailService();
 
 const { data: db, error: dbError } = await createDatabaseAsync(dbFilename);
 if (dbError) {
@@ -29,11 +40,24 @@ if (!process.env.VERSION) {
 // for invalidating static file cache
 logger.log("🦊 VERSION:", process.env.VERSION);
 
-const { data: app, error: serverError } = tryCatchSync(() =>
-    router(db, storage, process.env.NODE_ENV).listen({
-        hostname: "127.0.0.1",
-        port: Number(process.env.PORT ?? 3000),
-    }),
+const preferredPort = Number(process.env.PORT ?? 3000);
+const serverError = listenOnPort(
+    preferredPort,
+    environment,
+    (port) => {
+        const authConfig = createAuthConfig(port, devHosts?.addresses);
+        const auth = createAuth(db, email, authConfig);
+        const app = router(db, storage, auth, environment);
+        if (devHosts) {
+            listenOnHosts(port, devHosts.listeners, app.handle);
+        } else {
+            app.listen({ hostname: "127.0.0.1", port, reusePort: false });
+        }
+        const origins =
+            authConfig.trustedOrigins?.join(", ") ?? authConfig.origin;
+        logger.log(`🦊 Elysia is running at ${origins}`);
+    },
+    process.env.DEV_PORT_FILE,
 );
 
 if (serverError) {
@@ -41,7 +65,3 @@ if (serverError) {
     logger.error("Server startup failed", serverError);
     process.exit(1);
 }
-
-logger.log(
-    `🦊 Elysia is running at ${app.server?.hostname}:${app.server?.port}`,
-);

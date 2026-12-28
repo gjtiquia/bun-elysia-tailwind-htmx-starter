@@ -2,7 +2,7 @@ import { statSync } from "node:fs";
 import { backup, DatabaseSync } from "node:sqlite";
 import { tryCatchAsync, tryCatchSync } from "../../src/lib/try-catch";
 
-export function backupFilename() {
+export function createBackupFilename() {
     // A second process can start in the same millisecond.
     const timestamp = new Date().toISOString().replaceAll(":", "-");
     return `${timestamp}-${crypto.randomUUID().slice(0, 8)}.sqlite`;

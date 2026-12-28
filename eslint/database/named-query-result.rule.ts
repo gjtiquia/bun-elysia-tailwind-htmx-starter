@@ -3,7 +3,7 @@ import {
     ESLintUtils,
     type TSESLint,
 } from "@typescript-eslint/utils";
-import { enclosingFunction } from "../enclosing-function";
+import { findEnclosingFunction } from "../enclosing-function";
 
 export const namedQueryResult: TSESLint.RuleModule<"direct"> = {
     meta: {
@@ -20,7 +20,7 @@ export const namedQueryResult: TSESLint.RuleModule<"direct"> = {
         return {
             ReturnStatement(node) {
                 // A synchronous builder may intentionally return a composable query.
-                if (!enclosingFunction(node)?.async) return;
+                if (!findEnclosingFunction(node)?.async) return;
                 const value = node.argument;
                 const call =
                     value?.type === AST_NODE_TYPES.AwaitExpression

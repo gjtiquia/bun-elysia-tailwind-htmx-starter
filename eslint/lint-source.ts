@@ -13,7 +13,10 @@ export async function lintSourceAsync(
         strict: true,
         target: "ESNext",
         moduleResolution: "bundler",
-        paths: { "drizzle-orm/*": [resolve("node_modules/drizzle-orm/*")] },
+        paths: {
+            "drizzle-orm/*": [resolve("node_modules/drizzle-orm/*")],
+            elysia: [resolve("node_modules/elysia")],
+        },
     };
     await Bun.write(
         join(cwd, "tsconfig.json"),

@@ -13,6 +13,12 @@ const browserImports = {
         "**/db/**",
         "**/bun-storage",
         "**/bun-storage/**",
+        "resend",
+        "better-auth/adapters/**",
+        "**/auth.config",
+        "**/auth.config.ts",
+        "**/email.config",
+        "**/email.config.ts",
         "**/storage.config",
         "**/storage.config.ts",
         "**/service",
@@ -28,7 +34,17 @@ export const browserImportsConfig: FlatConfig.Config = {
     rules: {
         "@typescript-eslint/no-restricted-imports": [
             "error",
-            { patterns: [browserImports] },
+            {
+                patterns: [
+                    browserImports,
+                    {
+                        regex: "^better-auth$",
+                        allowTypeImports: true,
+                        message:
+                            "Import the browser client from better-auth/client, not the server package.",
+                    },
+                ],
+            },
         ],
     },
 };

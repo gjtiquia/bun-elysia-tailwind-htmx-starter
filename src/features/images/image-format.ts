@@ -1,7 +1,7 @@
 import { tryCatchAsync } from "../../lib/try-catch";
-import { imageFormatForFilename } from "./supported-images";
+import { findImageFormatForFilename } from "./supported-images";
 
-export async function imageExtensionAsync(file: File) {
+export async function tryDetectImageExtensionAsync(file: File) {
     if (file.size === 0) {
         return null;
     }
@@ -9,7 +9,7 @@ export async function imageExtensionAsync(file: File) {
     const { data: extension, error } = await tryCatchAsync(async () => {
         const image = new Bun.Image(file, { maxPixels: 24_000_000 });
         const { format } = await image.metadata();
-        const expected = imageFormatForFilename(file.name);
+        const expected = findImageFormatForFilename(file.name);
         if (!expected || expected.format !== format) {
             return null;
         }

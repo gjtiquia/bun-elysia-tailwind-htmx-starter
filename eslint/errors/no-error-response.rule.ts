@@ -9,7 +9,7 @@ import {
     type TSESLint,
     type TSESTree,
 } from "@typescript-eslint/utils";
-import { enclosingFunction } from "../enclosing-function";
+import { findEnclosingFunction } from "../enclosing-function";
 
 export const noErrorResponse: TSESLint.RuleModule<"exposed"> = {
     meta: {
@@ -78,7 +78,7 @@ export const noErrorResponse: TSESLint.RuleModule<"exposed"> = {
                 checkBody(node.expression);
             },
             ReturnStatement(node) {
-                const handler = enclosingFunction(node);
+                const handler = findEnclosingFunction(node);
                 if (!handler) return;
 
                 const isHandler =

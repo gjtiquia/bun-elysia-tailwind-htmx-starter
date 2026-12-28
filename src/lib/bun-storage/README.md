@@ -13,8 +13,8 @@ No other packages or starter configuration are required.
   It skips unsafe names, directories, and local symlinks, returns an empty list for a missing local directory, and follows S3 pages.
   Order is unspecified. S3 credentials need permission to list the bucket.
 - `deleteIfExistsAsync(file)` returns `Error | null`; a missing file is not an error.
-- `fileResponseAsync(file, { disposition, signedUrlExpiresInSeconds })` in `file-response.ts` serves a local file or redirects to
-  a presigned S3 URL. Authorize the request first. Use attachments for untrusted content.
+- `createFileResponseAsync(file, { disposition, signedUrlExpiresInSeconds })` in `file-response.ts`
+  serves a local file or redirects to a presigned S3 URL. Authorize the request first. Use attachments for untrusted content.
 
 An application can choose its directory in a `storage.config.ts` file. The package doesn't look for one.
 

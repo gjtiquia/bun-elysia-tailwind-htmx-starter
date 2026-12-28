@@ -39,9 +39,11 @@ DB_FILE_NAME=data/prod-copy.sqlite bun run db:studio
 `--output` creates a new file and refuses to overwrite an existing one. Your configured database is untouched.
 Look for known rows. Studio can edit the copy. Close it and remove the private copy when finished.
 
-To reproduce a bug, use matching code and `DB_FILE_NAME=data/prod-copy.sqlite APP_STORAGE=local bun run dev`
+To reproduce a bug, use matching code and `DB_FILE_NAME=data/prod-copy.sqlite APP_STORAGE=local EMAIL_DELIVERY=local bun run dev`
 in an isolated checkout. Disable outgoing integrations first. Don't point development at live uploads.
 A restored image row doesn't bring its file along.
+Local mail lets anyone with access to the dashboard sign in as any address in the copy.
+Keep it on loopback, never copy production secrets, and don't upload a modified copy back to production.
 
 ## Replace the configured database
 
@@ -51,7 +53,9 @@ A restored image row doesn't bring its file along.
    After download and integrity verification, confirm the printed destination by typing `restore`.
 3. If the target exists, the command saves its previous contents locally in `data/before-restore/` before replacing it.
    Keep that file until you've checked the restored rows. You can open it separately with `DB_FILE_NAME` and Studio.
-4. Check `bun run db:validate` against the intended database and restart the matching application version.
+4. Review [session and recovery risks](references/sessions.md#backups-and-restores) before reopening access.
+   An old database can restore revoked sessions and consumed codes. The restore command doesn't invalidate either.
+5. Check `bun run db:validate` against the intended database and restart the matching application version.
    Don't push a changed schema just to get past a mismatch.
 
 If the target is locked, damaged or has orphaned SQLite sidecars, restore to a fresh `--output` path instead.

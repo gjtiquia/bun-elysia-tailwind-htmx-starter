@@ -3,7 +3,10 @@ import { dirname, join } from "node:path";
 import { backup, DatabaseSync } from "node:sqlite";
 import { logger } from "../../src/lib/logger";
 import { tryCatchAsync, tryCatchSync } from "../../src/lib/try-catch";
-import { backupFilename, createSnapshotAsync } from "../db-backup/snapshot";
+import {
+    createBackupFilename,
+    createSnapshotAsync,
+} from "../db-backup/snapshot";
 import { createTemporarySnapshot } from "../db-backup/temporary-snapshot";
 
 export async function restoreDatabaseAsync(
@@ -29,7 +32,7 @@ export async function restoreDatabaseAsync(
         return new Error(`Expected a regular file: ${target}`);
 
     // Recovery must also work with read-only S3 credentials. Keep this copy locally.
-    const previous = join("data", "before-restore", backupFilename());
+    const previous = join("data", "before-restore", createBackupFilename());
     const { data, error: tempError } = createTemporarySnapshot(
         dirname(previous),
     );

@@ -1,7 +1,7 @@
 import type ts from "typescript";
 
 // Match the starter's declarations, not unrelated functions or responses with data and error fields.
-function fromAdapter(declaration: ts.Declaration) {
+function isAdapterDeclaration(declaration: ts.Declaration) {
     return declaration
         .getSourceFile()
         .fileName.endsWith("/src/lib/try-catch/index.ts");
@@ -14,7 +14,8 @@ export function isResult(type: ts.Type | undefined) {
     const branches = new Set<string>();
     for (const part of type.types) {
         const symbol = part.aliasSymbol;
-        if (symbol?.declarations?.some(fromAdapter)) branches.add(symbol.name);
+        if (symbol?.declarations?.some(isAdapterDeclaration))
+            branches.add(symbol.name);
     }
     return branches.has("Success") && branches.has("Failure");
 }
@@ -34,7 +35,7 @@ export function isCatchWrapper(
     call: ts.CallExpression,
 ) {
     const declaration = checker.getResolvedSignature(call)?.getDeclaration();
-    if (!declaration || !fromAdapter(declaration)) return false;
+    if (!declaration || !isAdapterDeclaration(declaration)) return false;
     const name = declaration.name?.getText();
     return name === "tryCatchAsync" || name === "tryCatchSync";
 }

@@ -7,9 +7,15 @@ Copy the package directory, its tests and any listed dependencies together. Keep
 Packages may depend on each other, not on application code or project test helpers.
 List dependencies in the package README so another project knows what to copy.
 
-- [bun-storage](bun-storage/README.md) opens local and S3 files, lists keys and serves downloads. Requires `try-catch`.
-- [env](env/index.ts) reads required settings from `process.env`.
-- [logger](logger/index.ts) marks operational messages and forwards the original arguments to the console.
-- [try-catch](try-catch/index.ts) adapts throwing APIs to errors as values.
+## Runtime compatibility
+
+| Package                              | Server (Bun) | Browser | Purpose                                                                        |
+| ------------------------------------ | ------------ | ------- | ------------------------------------------------------------------------------ |
+| [bun-storage](bun-storage/README.md) | Yes          | No      | Opens local/S3 files, lists keys and serves downloads. Requires `try-catch`.   |
+| [env](env/index.ts)                  | Yes          | No      | Reads required settings from `process.env`.                                    |
+| [logger](logger/index.ts)            | Yes          | Yes     | Marks operational messages and forwards the original arguments to the console. |
+| [try-catch](try-catch/index.ts)      | Yes          | Yes     | Adapts throwing APIs to errors as values.                                      |
+
+For a browser example, see how [image preview](../features/images/scripts/image-preview.ts) handles `image.decode()` failures.
 
 Run the colocated examples with Bun, for example `bun test ./src/lib/logger`.

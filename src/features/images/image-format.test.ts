@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { imageExtensionAsync } from "./image-format";
+import { tryDetectImageExtensionAsync } from "./image-format";
 
 const png = await Bun.file("tests/fixtures/pixel.png").bytes();
 
@@ -9,7 +9,7 @@ test.each(["png", "webp", "jpeg"] as const)(
         const image = new Bun.Image(png);
         const bytes = await image[format]().toBuffer();
         const file = new File([new Uint8Array(bytes)], "example." + format);
-        expect(await imageExtensionAsync(file)).toBe(
+        expect(await tryDetectImageExtensionAsync(file)).toBe(
             format === "jpeg" ? "jpg" : format,
         );
     },
@@ -19,7 +19,7 @@ test("JPEG filenames normalize to the same stored extension", async () => {
     const jpeg = await new Bun.Image(png).jpeg().toBuffer();
     for (const name of ["photo.JPG", "photo.jpeg"]) {
         const file = new File([new Uint8Array(jpeg)], name);
-        expect(await imageExtensionAsync(file)).toBe("jpg");
+        expect(await tryDetectImageExtensionAsync(file)).toBe("jpg");
     }
 });
 
@@ -31,5 +31,5 @@ test("rejects mismatched extensions, broken data and empty files", async () => {
         new File(["<svg/>"], "a.png", { type: "image/png" }),
         new File([], "a.png"),
     ])
-        expect(await imageExtensionAsync(file)).toBeNull();
+        expect(await tryDetectImageExtensionAsync(file)).toBeNull();
 });

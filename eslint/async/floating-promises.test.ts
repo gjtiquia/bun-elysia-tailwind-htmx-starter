@@ -6,14 +6,14 @@ test("even void can discard an unexecuted Drizzle operation", async () => {
         "src/example.ts",
         `
         import type { LibSQLDatabase } from "drizzle-orm/libsql";
-        import { int, sqliteTable } from "drizzle-orm/sqlite-core";
+        import type { SQLiteTable } from "drizzle-orm/sqlite-core";
         declare const db: LibSQLDatabase;
-        const rows = sqliteTable("rows", { id: int().primaryKey() });
-        db.select().from(rows);
-        void db.select().from(rows);
+        declare const rowsTable: SQLiteTable;
+        db.select().from(rowsTable);
+        void db.select().from(rowsTable);
         Promise.resolve(1);
         void Promise.resolve(1);
-        await db.select().from(rows);
+        await db.select().from(rowsTable);
     `,
     );
     expect(messages.map((message) => message.line)).toEqual([6, 7, 8, 9]);

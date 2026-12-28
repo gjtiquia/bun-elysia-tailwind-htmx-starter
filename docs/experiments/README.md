@@ -2,12 +2,16 @@
 
 Read these before repeating a comparison. They record what we tried, not requirements for every project.
 
+- [Development ports](development-ports.md): how do concurrent checkouts keep their URLs and sessions separate?
+- [Route boundaries](route-boundaries.md): which misplaced handlers and schema splits can lint catch?
+- [Email sign-in](email-sign-in.md): what did the SDKs, local inbox and real database actually do?
 - [SQLite backups](sqlite-backups.md): what survives a live snapshot, interrupted app and restore across machines?
 - [Logging](logging.md): where did private data show up, and which layer should report a failure?
 - [Removing examples](removing-examples.md): what still needs to work after deleting either demo or both?
 - [Tool ownership](tool-ownership.md): did moving tests beside commands and rules reduce unrelated edits?
 - [Feature extensions](agent-extensions.md): did new checks change what fresh agents submitted?
 - [Engineering feedback](engineering-feedback.md): which review corrections can tools and examples prevent?
+- [Function names](function-names.md): can a check tell whether a name describes an action?
 - [Happy DOM](happy-dom.md): which browser checks could run faster without Chromium?
 - [S3 emulators](s3-emulators.md): what does the local S3 suite prove, and why doesn't it require Docker?
 - [SQLite drivers](sqlite-drivers.md): which transaction callbacks roll back after an awaited write?

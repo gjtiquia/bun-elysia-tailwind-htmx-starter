@@ -3,7 +3,7 @@ import {
     ESLintUtils,
     type TSESLint,
 } from "@typescript-eslint/utils";
-import { enclosingFunction } from "../enclosing-function";
+import { findEnclosingFunction } from "../enclosing-function";
 import { isCatchWrapper, wrapsResult } from "./result-types";
 
 export const noDirectWrapperReturn: TSESLint.RuleModule<"direct"> = {
@@ -33,7 +33,7 @@ export const noDirectWrapperReturn: TSESLint.RuleModule<"direct"> = {
                 }
 
                 // A callback can pass results to its consumer, e.g. Promise.all(files.map(...)).
-                const owner = enclosingFunction(node);
+                const owner = findEnclosingFunction(node);
                 if (owner?.parent.type === AST_NODE_TYPES.CallExpression) {
                     return;
                 }

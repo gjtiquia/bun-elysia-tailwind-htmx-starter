@@ -12,6 +12,7 @@ import {
 import type { Database } from "./db";
 import { logger } from "./lib/logger";
 import type { Storage } from "./lib/bun-storage";
+import type { Auth } from "./features/auth/service";
 import pages from "./routes/_router";
 import api from "./routes/api/_router";
 import fragments from "./routes/fragments/_router";
@@ -19,6 +20,7 @@ import fragments from "./routes/fragments/_router";
 export default function router(
     db: Database,
     storage: Storage,
+    auth: Auth,
     environment: string | undefined,
 ) {
     return (
@@ -62,8 +64,8 @@ export default function router(
             )
             // docs: https://elysiajs.com/plugins/html.html
             .use(html())
-            .use(pages(db))
-            .use(api(db, storage))
+            .use(pages(db, auth))
+            .use(api(db, storage, auth))
             .use(fragments(db, storage))
     );
 }

@@ -5,6 +5,9 @@
 - user experience guides all decisions
 - avoid over-engineering
 - keep things minimal and simple
+- start with the library's official getting-started guide and integration for this framework
+    - check the full workflow it already provides before writing our own wrappers or endpoints
+    - override defaults for a concrete reason, explain workarounds and revisit them on upgrades
 - code should read cleanly when reading top-to- bottom, or when tracing the flow
 - use browser defaults and server rendering as much as possible, followed by htmx, followed by frontend js
     - tho user experience is king. eg. a UI loading state if needs frontend js, then let it be
@@ -23,6 +26,9 @@
 
 - function ordering, as pragmatic as possible, order from high level to low level functions, so it reads nicely
 - avoid try catch, prefer never throwing, prefer explicit handling, Golang-type error handling
+- functions describe actions, variables describe values: `const session = await getSessionAsync(auth, request)`
+    - choose a verb that says what happens, like read, create, send or revoke
+    - keep framework conventions like JSX components and HTTP handlers
 - add "Async" suffix for async methods so we will not forget to await it
 - ternary operations are great when short, avoid when hurts readability
 - if statements if its too convoluted and long, consider splitting into different bools

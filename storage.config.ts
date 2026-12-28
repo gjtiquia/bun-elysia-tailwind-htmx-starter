@@ -5,7 +5,7 @@ import { requiredEnv } from "./src/lib/env";
 export function createAppStorage() {
     const provider = process.env.APP_STORAGE ?? "local";
     if (provider === "local") return createLocalStorage("data/files");
-    if (provider === "s3") return createS3Storage(s3Options("files"));
+    if (provider === "s3") return createS3Storage(readS3Options("files"));
 
     throw new Error("APP_STORAGE must be local or s3");
 }
@@ -13,13 +13,13 @@ export function createAppStorage() {
 export function createBackupStorage() {
     const provider = process.env.BACKUP_STORAGE ?? "local";
     if (provider === "local") return createLocalStorage("data/backups");
-    if (provider === "s3") return createS3Storage(s3Options("backups"));
+    if (provider === "s3") return createS3Storage(readS3Options("backups"));
 
     throw new Error("BACKUP_STORAGE must be local or s3");
 }
 
 // The server and backup commands can run with different credentials.
-function s3Options(directory: string) {
+function readS3Options(directory: string) {
     return {
         endpoint: requiredEnv("S3_ENDPOINT"),
         region: requiredEnv("S3_REGION"),

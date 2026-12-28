@@ -1,0 +1,64 @@
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { emailOTP } from "better-auth/plugins/email-otp";
+import type { createAuthConfig } from "../../../auth.config";
+import type { Database } from "../../db";
+import {
+    accountTable,
+    sessionTable,
+    userTable,
+    verificationTable,
+} from "../../db/schema";
+import { tryCatchAsync } from "../../lib/try-catch";
+import type { Email } from "../email/service";
+import { createCodeEmail } from "./code-email";
+
+export type Auth = ReturnType<typeof createAuth>;
+
+export function createAuth(
+    db: Database,
+    email: Email,
+    config: ReturnType<typeof createAuthConfig>,
+) {
+    const otp = emailOTP({
+        storeOTP: "encrypted",
+        changeEmail: { enabled: true, verifyCurrentEmail: true },
+        async sendVerificationOTP({ email: to, otp, type }, ctx) {
+            if (type === "forget-password") return;
+            const message = createCodeEmail(to, otp, type);
+            // Better Auth catches mail hook exceptions. Report failure on this request instead.
+            const { data: deliveryError, error } = await tryCatchAsync(() =>
+                email.sendAsync(message),
+            );
+            if (error || deliveryError) ctx?.setStatus(503);
+        },
+    });
+
+    return betterAuth({
+        baseURL: config.origin,
+        trustedOrigins: config.trustedOrigins,
+        secret: config.secret,
+        database: drizzleAdapter(db, {
+            provider: "sqlite",
+            schema: {
+                user: userTable,
+                session: sessionTable,
+                account: accountTable,
+                verification: verificationTable,
+            },
+        }),
+        advanced: { cookiePrefix: config.cookiePrefix },
+        // Drizzle diagnostics in provider logs include session tokens.
+        logger: { disabled: true },
+        rateLimit: { enabled: config.rateLimit },
+        user: { deleteUser: { enabled: true } },
+        plugins: [otp],
+        // The plugin includes password creation via reset. This app is passwordless.
+        disabledPaths: [
+            otp.endpoints.requestPasswordResetEmailOTP.path,
+            otp.endpoints.forgetPasswordEmailOTP.path,
+            otp.endpoints.resetPasswordEmailOTP.path,
+            "/error", // Built-in HTML error page; APIs here don't serve documents.
+        ],
+    });
+}

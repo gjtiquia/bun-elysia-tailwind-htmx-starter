@@ -17,13 +17,13 @@ export function collectConsumers(program: ts.Program) {
     const declarations = new Map<ts.Symbol, Declaration>();
 
     for (const source of sources) {
-        const file = projectPath(source);
+        const file = toProjectPath(source);
         if (!isSource(file) || isTest(file)) continue;
         const module = checker.getSymbolAtLocation(source);
         if (!module) continue;
 
         for (const symbol of checker.getExportsOfModule(module)) {
-            const target = original(symbol);
+            const target = resolveExportSymbol(symbol);
             const declaration = target.declarations?.[0];
             if (
                 declaration?.getSourceFile() !== source ||
@@ -41,7 +41,7 @@ export function collectConsumers(program: ts.Program) {
     }
 
     for (const source of sources) {
-        const file = projectPath(source);
+        const file = toProjectPath(source);
         if (isSource(file) || isTest(file)) {
             visit(source, file, false);
         }
@@ -81,7 +81,7 @@ export function collectConsumers(program: ts.Program) {
             ? checker.getShorthandAssignmentValueSymbol(node.parent)
             : checker.getSymbolAtLocation(node);
         if (!symbol) return;
-        const target = declarations.get(original(symbol));
+        const target = declarations.get(resolveExportSymbol(symbol));
         if (!target) return;
 
         if (target.file === file) {
@@ -104,7 +104,7 @@ export function collectConsumers(program: ts.Program) {
         target.consumers.set(file, { kind, uses });
     }
 
-    function original(symbol: ts.Symbol) {
+    function resolveExportSymbol(symbol: ts.Symbol) {
         const resolved =
             symbol.flags & ts.SymbolFlags.Alias
                 ? checker.getAliasedSymbol(symbol)
@@ -113,7 +113,7 @@ export function collectConsumers(program: ts.Program) {
     }
 }
 
-function projectPath(file: ts.SourceFile) {
+function toProjectPath(file: ts.SourceFile) {
     return relative(process.cwd(), file.fileName).split(sep).join("/");
 }
 

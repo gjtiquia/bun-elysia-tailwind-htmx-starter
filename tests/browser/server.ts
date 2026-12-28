@@ -2,9 +2,11 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createTestDatabaseAsync } from "../support/test-database";
+import { createServer as createMailbox } from "emulates/resend/server";
+import { createAuth } from "../../src/features/auth/service";
+import { createEmail } from "../../src/features/email/service";
 import router from "../../src/router";
 import { createLocalStorage, createS3Storage } from "../../src/lib/bun-storage";
-import { requiredEnv } from "../../src/lib/env";
 
 const directory = mkdtempSync(join(tmpdir(), "starter-browser-"));
 const db = await createTestDatabaseAsync(directory);
@@ -15,10 +17,22 @@ process.on("exit", () => {
 });
 
 const storage = await createTestStorageAsync();
-router(db, storage, process.env.NODE_ENV).listen({
+const mailbox = await createMailbox();
+const email = createEmail("re_fixture", "starter@example.test", mailbox.url);
+// Bind first so the OS chooses an available port for this test run.
+const server = Bun.serve({
     hostname: "127.0.0.1",
-    port: Number(requiredEnv("PORT")),
+    port: Number(process.env.BROWSER_TEST_PORT ?? 0),
+    reusePort: false,
+    fetch: (request) => app.handle(request),
 });
+const auth = createAuth(db, email, {
+    origin: server.url.origin,
+    secret: crypto.randomUUID(),
+    rateLimit: false,
+});
+const app = router(db, storage, auth, process.env.NODE_ENV);
+console.log("Ready:", server.url.origin, mailbox.url);
 
 async function createTestStorageAsync() {
     if (process.env.BROWSER_TEST_S3 === "1") {

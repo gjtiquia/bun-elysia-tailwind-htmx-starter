@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createLocalStorage, deleteIfExistsAsync } from "./index";
-import { fileResponseAsync } from "./file-response";
+import { createFileResponseAsync } from "./file-response";
 
 test("use native file operations for any file type, including extensionless keys", async () => {
     const storage = createLocalStorage(createTestDirectory());
@@ -42,7 +42,7 @@ test.each([
     );
 
     for (const disposition of ["inline", "attachment"] as const) {
-        const response = await fileResponseAsync(file, {
+        const response = await createFileResponseAsync(file, {
             disposition,
             signedUrlExpiresInSeconds: 60,
         });
@@ -64,13 +64,13 @@ test("returns 404 before writing and after deletion", async () => {
         disposition: "attachment",
         signedUrlExpiresInSeconds: 60,
     } as const;
-    expect((await fileResponseAsync(file, options)).status).toBe(404);
+    expect((await createFileResponseAsync(file, options)).status).toBe(404);
 
     await file.write("report");
     expect(await deleteIfExistsAsync(file)).toBeNull();
     const { data: fresh, error: openError } = storage.file("report.pdf");
     if (openError) throw openError;
-    expect((await fileResponseAsync(fresh, options)).status).toBe(404);
+    expect((await createFileResponseAsync(fresh, options)).status).toBe(404);
     expect(await deleteIfExistsAsync(file)).toBeNull();
 });
 

@@ -1,6 +1,9 @@
 # Extending the examples
 
-[Startup](../src/index.ts) configures the database and storage before passing them to the router.
+[Startup](../src/index.ts) configures storage, email, authentication and the database.
+Name factories for the action and variables for the result: `const authConfig = createAuthConfig(port)`.
+The [listener](../src/features/server/listen.ts) passes each port candidate to startup so auth uses the same origin as the app.
+[Authentication](authentication.md) covers local mail and production setup.
 Read required settings with [requiredEnv](../src/lib/env/index.ts) there. Pass typed values to constructors, not `process.env`.
 Missing or blank required settings throw. For database and server failures, log the error and exit at the call site.
 
@@ -14,7 +17,7 @@ Missing or blank required settings throw. For database and server failures, log 
 
 - Start with native HTML, then declare HTMX requests on the relevant controls. Use `fetch` when a script needs JSON.
 - Keep server TSX and Tailwind in feature `components/`, browser behavior in `scripts/` with matching `data-js-*` hooks.
-  Wire scripts in [the browser entry](../src/pages/scripts/index.ts).
+  Wire scripts in [the browser entry](../src/pages/scripts/index.ts). Initialize only when the page has the relevant hook.
   For replaceable forms, [image preview](../src/features/images/scripts/image-preview.ts) listens outside the swap target.
 - Load data at the smallest independently rendered component.
   [Gallery](../src/features/images/components/Gallery.tsx) loads the list.
@@ -23,6 +26,10 @@ Missing or blank required settings throw. For database and server failures, log 
   It prepends one `GalleryItem` from the inserted row without querying or replacing the rest of the list.
 
 ## Add a feature
+
+Keep the top level of `src/` stable. Add application capabilities under `src/features/<name>/`,
+including ones without a UI like [server startup](../src/features/server/) and [email](../src/features/email/).
+Reserve [src/lib/](../src/lib/README.md) for explicitly approved portable packages.
 
 Start with the [counter service](../src/features/counter/service.ts). A feature's `service.ts` exposes operations to handlers
 and components. It can query Drizzle directly. Keep HTTP status codes, headers and response selection in the routes.
@@ -33,6 +40,11 @@ For queries and transactions, see [what works with `Promise.all` and what fails]
   The [image service](../src/features/images/service.ts) still checks the contents, even when called without HTTP.
 - Extract independently testable rules under a specific name, like [image-format.ts](../src/features/images/image-format.ts).
   Leave simple queries with the operation that needs them.
+
+Keep **all application tables** together in [src/db/schema.ts](../src/db/schema.ts).
+Group related declarations there, not in separate schema modules or feature folders.
+The [auth service](../src/features/auth/service.ts) maps `userTable`, `sessionTable` and the other exports to adapter names.
+[ESLint](../eslint/database/schema-tables.config.ts) restricts SQLite table builders, not queries or disposable test tables.
 
 ## Error handling
 
@@ -57,7 +69,8 @@ If there's nothing to return on success, an `Error | null` can suffice, as in [f
 
 ### Report failures
 
-- Use [logger](../src/lib/logger/index.ts) for messages worth keeping. Use `console` for temporary debugging.
+- Use [logger](../src/lib/logger/index.ts) for lasting server diagnostics.
+  Use `console` for temporary debugging, browser diagnostics and direct output like a CLI prompt or the local mailbox URL.
   [Log an operational failure](../src/routes/fragments/images/upload.tsx) once, where you handle it:
   `logger.error("Image upload failed", error)`. Pass the original error. If propagating it, let the caller log it.
 - Keep expected rejections quiet. Return a safe message, not the underlying exception.
@@ -69,16 +82,32 @@ If there's nothing to return on success, an `Error | null` can suffice, as in [f
 
 ## Add a route
 
-Start at [router.ts](../src/router.ts). Apart from static assets, choose one of three routers by what the caller needs:
+Start at [router.ts](../src/router.ts). Apart from static assets, choose one of three routers by what the caller needs.
+Don't mount a fourth feature router alongside these:
 
-- [Pages](../src/routes/_router.ts) return full HTML. Link new pages in [Navigation](../src/pages/components/Navigation.tsx).
-- [API](../src/routes/api/_router.ts) under `/api` returns data, files or signed redirects.
-- [Fragments](../src/routes/fragments/_router.ts) under `/fragments` return partial HTML for HTMX.
+- [Pages](../src/routes/_router.ts) are GET-only destinations. Render a full document or redirect the visitor.
+  Link new pages in [Navigation](../src/pages/components/Navigation.tsx).
+- [Fragments](../src/routes/fragments/_router.ts) under `/fragments` return partial HTML for HTMX, never a full page.
+- [API](../src/routes/api/_router.ts) under `/api` is the default for everything else, including native form actions.
+  Return data, files, redirects or empty responses, never HTML.
 
 Name pages for destinations and APIs for resources. For fragment reads, name the UI being requested.
 For mutations, name the action: `POST /fragments/counter/increment` or `POST /fragments/images/upload`.
 
 Mirror URLs under `src/routes/`. Compose routers with `.use()` and give each child only its own `prefix`.
+Keep the HTTP verb as the handler name. Put the action in the URL and the response type in the route tree,
+not in function names like `VERIFY` or `GET_JSON`.
+
+- [GET /account](../src/routes/account.tsx) and [GET /sign-in](../src/routes/sign-in.tsx) use
+  [getSessionAsync](../src/features/auth/session.ts) to render or redirect, preserving session refresh headers.
+- When a library owns the HTTP API, [mount its handler](../src/routes/api/auth/_router.ts) in the appropriate child router.
+  The [official client](../src/features/auth/scripts/auth-client.ts) uses Better Auth's `/api/auth/*` directly.
+  For an application-owned POST from a native form, return a 303 from the API to a GET page.
+- Keep only routers and endpoint files under `src/routes/`. Put shared behavior with its feature.
+  [Route checks](../eslint/routes/) cover handler exports, registrations, child prefixes and common response mistakes.
+  Verify the rendered response in HTTP tests. Lint cannot follow arbitrary wrappers.
+  See [the counterexamples](experiments/route-boundaries.md).
+
 For example, [the images API](../src/routes/api/images/_router.ts) declares `/images`, not `/api/images`.
 Reserve `.group()` for routes defined together inline.
 Nested [routers](../src/routes/fragments/_router.ts) default-export `function router`. Let Elysia infer callback types.
@@ -104,7 +133,7 @@ Use [Playwright](../tests/browser/) when the browser must decode a file, apply a
 [What worked in Happy DOM and what still needed Chromium](experiments/happy-dom.md).
 When existing nodes must survive a swap, keep a handle to the original node. A locator alone can match a replacement.
 Assert outcomes rather than incidental copy or classes.
-If another checkout is using the browser test port, run `BROWSER_TEST_PORT=4180 bun run test:browser`.
+Browser tests use OS-assigned app and mailbox ports. Set `BROWSER_TEST_PORT` only when a fixed port is necessary.
 
 ## Remove an example
 
@@ -113,14 +142,23 @@ Start with the feature folder and follow its imports. The examples are ordinary 
 - Remove the page, navigation and home links, then its page, API and fragment routes and registrations.
   Counter also owns `/api/count`. Keep `/api/health` when removing `/api/images/health`.
 - Remove the browser initializer from [the entry](../src/pages/scripts/index.ts), then the feature and its HTTP and browser tests.
-  Check fixtures and links in active docs. If both examples go, keep the build entry and give Playwright a real home page check.
+  Check fixtures and links in active docs. If both counter and gallery go, keep the build entry and a Playwright page check.
 - Check table consumers with `bun run inspect counterTable` or `bun run inspect imagesTable`.
   The [database cookbook](../src/db/db.test.ts) owns its own table. Storage doesn't need the gallery.
   Keeping S3 mode alone doesn't test a signed download once you remove the only download scenario.
   Backups can use S3 even without uploads. Check [storage configuration](../storage.config.ts) and the backup command tests
-  before retiring the test server, `test:s3`, `emulates`, environment settings or lockfile.
+  before retiring the test server, `test:s3`, environment settings or dependencies. Local mail also uses `emulates`.
+- To remove sign-in, follow `bun run inspect createAuth`. Remove its startup settings, router registration, account navigation,
+  [account](../src/routes/account.tsx), [sign-in](../src/routes/sign-in.tsx) and [auth mount](../src/routes/api/auth/).
+  Remove the sign-in, change-email and account initializers from [the browser entry](../src/pages/scripts/index.ts).
+  Remove the two pages, [feature](../src/features/auth/), config and Better Auth dependency.
+  Remove account and auth config tests; unwind setup in [HTTP](../tests/support/test-app.ts) and
+  [browser](../tests/browser/server.ts) fixtures. If no browser test reads email, remove its mailbox and the corresponding
+  [Playwright readiness capture](../playwright.config.ts). Keep the app URL.
+  Keep Resend and the local dev mailbox if another feature sends mail. If removing email too, remove fleet startup.
+  Don't drop [account tables](../src/db/schema.ts) as part of removing the UI.
 - Run `bun run check` and `bun run test:browser`. Browser tests bypass the production schema check.
-  Point `DB_FILE_NAME` at a fresh temporary file for both `bun run db:push` and `bun run start`.
+  Point `DB_FILE_NAME` at a fresh temporary file for both `bun run db:push` and `bun run dev`.
   Removing a table can destroy data. If adapting an example, decide separately what to do with stored rows, files and public URLs.
 
 ## Decide what to share

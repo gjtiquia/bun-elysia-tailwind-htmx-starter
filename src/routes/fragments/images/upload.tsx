@@ -8,7 +8,7 @@ import { ImageUploadForm } from "../../../features/images/components/ImageUpload
 import { uploadImageAsync } from "../../../features/images/service";
 import { invalidImageMessage } from "../../../features/images/supported-images";
 
-export function validationErrorFragment() {
+export function renderValidationError() {
     return <ImageUploadForm error="Choose an image." />;
 }
 

@@ -8,7 +8,7 @@ import {
     type Storage,
     type StorageFile,
 } from "../../lib/bun-storage";
-import { imageExtensionAsync } from "./image-format";
+import { tryDetectImageExtensionAsync } from "./image-format";
 import { createImageKey, isImageKey } from "./image-key";
 
 export async function listImageMetadataAsync(db: Database) {
@@ -37,7 +37,7 @@ export async function uploadImageAsync(
     storage: Storage,
     file: File,
 ): Promise<Result<typeof imagesTable.$inferSelect, UploadImageError>> {
-    const extension = await imageExtensionAsync(file);
+    const extension = await tryDetectImageExtensionAsync(file);
     if (!extension) {
         return { data: null, error: "invalid-image" };
     }
