@@ -10,7 +10,7 @@ We evaluated the starter's own scripts against a disposable local test server, n
 
 - The vendored HTMX 4 script failed at startup with `ReferenceError: XPathEvaluator is not defined`.
   We didn't add a polyfill. We never reached a swap in that environment.
-- Separately, the [JSON button](../../src/features/counter/scripts/fetch-count.ts) disabled itself and displayed the fetched count.
+- Separately, the `Fetch JSON` button disabled itself and displayed the fetched count.
   Importing Happy DOM and setting up that page took about 61 ms. Three clicks took about 8, 2 and 2 ms.
 - In the installed Happy DOM source, `HTMLImageElement.decode()` returned `Promise.resolve()` unconditionally.
   A stub that rejects our chosen fixture would test the error branch, not whether the browser detects a broken image.
@@ -30,6 +30,6 @@ These are local observations, not performance budgets.
 Revisit if a newer DOM implementation supports the missing behavior or isolated script tests dominate the suite.
 Time the build, runner and interactions separately. Use the same inputs in both environments:
 
-- Run the [counter interaction](../../tests/browser/counter.browser.ts), including an HTMX swap and JSON failure followed by retry.
-- Try a corrupt PNG and a valid one. Check the [upload](../../tests/browser/images.browser.ts) preserves the original list node.
+- Run the counter interaction, including an HTMX swap and JSON failure followed by retry.
+- Try a corrupt PNG and a valid one. Check the upload preserves the original list node.
   Checking only the final HTML would miss a full gallery replacement.

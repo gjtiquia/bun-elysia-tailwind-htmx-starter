@@ -18,10 +18,12 @@ export function getDevelopmentHosts(
         }
     }
     return {
-        app: {
-            listeners: [host, ...ipv6],
-            addresses: [...addresses, ...ipv6],
+        listeners: [host, ...ipv6],
+        ipv4: { host, addresses: [...addresses] },
+        getOrigins(port: number) {
+            return ["localhost", ...addresses, ...ipv6].map(
+                (address) => new URL(`http://${address}:${port}`).origin,
+            );
         },
-        dashboard: { host, addresses: [...addresses] },
     };
 }

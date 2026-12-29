@@ -25,7 +25,7 @@ Don't count unbuilt assets in a pre-build snapshot as defects.
   All three passed their eventual tests. The initial lint rules missed both patterns.
 - The first draft used `.run()` for writes. The next two awaited the queries through the wrapper without it.
   This isn't enough to credit the example alone. We didn't ban every method with that name.
-- Add the named-query check and ask for [a browser assertion on an unaffected row](../../tests/browser/images.browser.ts).
+- Add the named-query check and ask for a browser assertion on an unaffected row.
   The check reported the query in all three saved drafts. Two new implementations named the result in their first draft.
   Both submitted passing browser tests for surviving rows and unsaved input at phone and desktop widths.
   A separate reading queue with add and finish actions showed the same behavior.

@@ -21,7 +21,7 @@ A reload starts over at the email prompt. Use the newest code. [Why this integra
 
 ## Local services
 
-`bun run dev` starts the [emulator and dashboard](../scripts/dev/index.ts) before the watchers.
+`bun run dev` starts the [emulator and dashboard](../scripts/dev/mailbox.ts) before the watchers.
 The app starts at `PORT` (default 3000) and retries the next port if occupied.
 The watcher [remembers the selected port](experiments/development-ports.md) across edits until you stop the command.
 The dashboard prefers 8790. The OS assigns the Resend API port. Different app ports use distinct development cookie names.

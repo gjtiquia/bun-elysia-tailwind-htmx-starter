@@ -33,7 +33,7 @@ test("development retries a real bind and serves the selected port", async () =>
     }
 });
 
-const loopbacks = getDevelopmentHosts(false).app.listeners;
+const loopbacks = getDevelopmentHosts(false).listeners;
 
 test.skipIf(!loopbacks.includes("[::1]"))(
     "a conflict on an additional host moves every listener and releases the partial bind",

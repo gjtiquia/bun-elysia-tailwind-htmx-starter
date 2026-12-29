@@ -22,8 +22,9 @@ but a fresh bucket per test run was simpler.
 ## What to check next time
 
 Run `bun run test:s3` for the current browser path. The [test server](../../tests/browser/server.ts) uses strict authentication,
-fixture credentials and a disposable bucket. The [download check](../../tests/browser/images.browser.ts) also checks the origin:
-a silent fallback to the app's filesystem must fail. The unsigned read, deletion and restart were separate prototype checks.
+fixture credentials and a disposable bucket. The [download check](../../tests/browser/storage.browser.ts) requires a redirect
+to another origin, reads the bytes and retries without the signature. A silent fallback to local storage must fail.
+Deletion and restart were separate prototype checks.
 
 Revisit the alternatives if development needs persistent S3 state or the emulator lacks an operation the app uses.
 A local pass does not establish a provider's support for signed response headers or permanent deletion of versioned objects.

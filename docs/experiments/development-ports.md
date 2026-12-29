@@ -9,7 +9,7 @@ Closing the first listener and editing the second app kept its URL and login. Pr
 - Elysia's Bun adapter defaults to port reuse. [Startup](../../src/index.ts) disables it.
   [Retry the real bind](../../src/features/server/listen.ts) only for a development address conflict, not a failed permission check.
   Bun watch mode restarted with its original environment, losing changes to `process.env`.
-  The [launcher](../../scripts/dev/index.ts) creates a unique directory under `temp/dev/` for each run.
+  The [watcher launcher](../../scripts/dev/watchers.ts) creates a unique directory under `temp/dev/` for each run.
   It passes the path of the `port` file as `DEV_PORT_FILE` and removes only that run's directory on shutdown.
 - Binding only IPv4 meant `localhost` could reach a different app using IPv6 on that port.
   [Development](../../src/features/server/dev-hosts.ts) binds both loopbacks when available.
@@ -28,5 +28,5 @@ Closing the first listener and editing the second app kept its URL and login. Pr
 - We used the actual emulator URL from the fleet manifest. For separate terminals, the printed command ties
   `dev:app` to an explicit running mailbox without a persistent file that could point to another checkout.
   We repeated sign-in with the split commands and checked that Ctrl+C released the listeners.
-- [Playwright](../../playwright.config.ts) captures both URLs from a complete readiness line.
+- [Playwright](../../playwright.config.ts) captures the app URL and optional mailbox URL from a complete readiness line.
   The browser server binds port zero before constructing auth so the OS chooses a free port without a separate probe.

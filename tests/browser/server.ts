@@ -6,6 +6,7 @@ import { createServer as createMailbox } from "emulates/resend/server";
 import { createAuth } from "../../src/features/auth/service";
 import { createEmail } from "../../src/features/email/service";
 import router from "../../src/router";
+import { createFileResponseAsync } from "../../src/lib/bun-storage/file-response";
 import { createLocalStorage, createS3Storage } from "../../src/lib/bun-storage";
 
 const directory = mkdtempSync(join(tmpdir(), "starter-browser-"));
@@ -32,6 +33,18 @@ const auth = createAuth(db, email, {
     rateLimit: false,
 });
 const app = router(db, storage, auth, process.env.NODE_ENV);
+
+// Test server only: exercise storage even when the app has no file routes.
+app.get("/api/test-download", async () => {
+    const { data: file, error } = storage.file("fixture.txt");
+    if (error) throw error;
+    await file.write("download fixture");
+    return createFileResponseAsync(file, {
+        disposition: "attachment",
+        signedUrlExpiresInSeconds: 60,
+    });
+});
+
 console.log("Ready:", server.url.origin, mailbox.url);
 
 async function createTestStorageAsync() {
@@ -39,14 +52,14 @@ async function createTestStorageAsync() {
         const { createServer } = await import("emulates/s3/server");
         const server = await createServer({
             authentication: "strict",
-            buckets: ["images"],
+            buckets: ["fixtures"],
             credentials: { fixture: "fixture-secret" },
         });
 
         return createS3Storage({
             endpoint: server.url,
             region: "us-east-1",
-            bucket: "images",
+            bucket: "fixtures",
             prefix: "starter/files",
             accessKeyId: "fixture",
             secretAccessKey: "fixture-secret",

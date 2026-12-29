@@ -16,6 +16,6 @@ List dependencies in the package README so another project knows what to copy.
 | [logger](logger/index.ts)            | Yes          | Yes     | Marks operational messages and forwards the original arguments to the console. |
 | [try-catch](try-catch/index.ts)      | Yes          | Yes     | Adapts throwing APIs to errors as values.                                      |
 
-For a browser example, see how [image preview](../features/images/scripts/image-preview.ts) handles `image.decode()` failures.
+For example, in a browser you can check `const { error } = await tryCatchAsync(() => image.decode())` before showing a preview.
 
 Run the colocated examples with Bun, for example `bun test ./src/lib/logger`.

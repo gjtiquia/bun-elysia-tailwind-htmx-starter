@@ -20,9 +20,28 @@ These were small, iterative trials on one machine. They show where work went, no
   Removing S3 touched image cleanup only because it named both native handle types.
   Naming that union in storage let the local-only copy use the unchanged image service.
 - Try a fourth image format. First, changing the stored extension list still meant editing the same advice twice.
-  On the repeat, [supported images](../../src/features/images/supported-images.ts) was the only handwritten production
+  On the repeat, `supported-images.ts` was the only handwritten production
   source changed. The trial verified preview, upload and download locally, not codec availability on other hosts.
   The extra format isn't part of the starter.
+
+## What did authentication change?
+
+We tried six fresh copies after adding email sign-in. Five removed the counter, the gallery, auth, auth plus email,
+or all examples. The sixth replaced the counter with saved notes. We kept the original table declarations in each copy.
+All six passed their remaining checks and browser tests. Two started on loopback but stopped printing `localhost`:
+the server had relied on auth's trusted origins to announce its own URLs.
+
+- Run the actual dev command with the preferred port occupied. Check the printed addresses, release the port, edit a source
+  file and check the URLs again. A passing browser suite only proves its own server started.
+- Check what a passing command still tests. One gallery removal retired `test:s3`. The blank app added a test-only download.
+  We kept that idea: [test signed and unsigned reads](../../tests/browser/storage.browser.ts) even without an upload UI.
+- Removing email meant editing both the watcher launcher and Playwright's readiness pattern.
+  Watchers now take server environment settings without knowing about mail. The readiness line only requires the app URL.
+  Check that sign-in still reads messages when the second URL is present.
+
+We repeated all six changes, with fresh attempts for the gallery and blank app and replays for the other four.
+All six printed `localhost`, kept their fallback port through a watch reload and passed both storage modes.
+We checked retired routes for 404s. These trials preserved the schema; they didn't test dropping or migrating tables.
 
 ## What the tools can tell us
 
@@ -49,7 +68,7 @@ At the time neither flagged a side-effect import of test support from production
   We found no cycles in the application that justified adding the plugin and resolver. Revisit if initialization breaks recur.
 - We tried retiring WebP for new uploads while preserving old downloads. Two agents independently changed the shared
   browser server to seed a legacy upload for every scenario. Guidance alone didn't keep the fixture local.
-  We added [HTTP cases](../../tests/http/images.test.ts) that seed fixed keys without calling the current writer.
+  We added HTTP cases that seed fixed keys without calling the current writer.
   Removing WebP from the format list made the old WebP request return 404 while generated-key tests stayed green.
   The next agent kept the server unchanged and verified old files through the HTTP tests.
   These small trials don't isolate the effect of the example from differences between agents. WebP remains supported.

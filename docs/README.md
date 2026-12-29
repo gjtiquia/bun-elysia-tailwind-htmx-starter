@@ -39,7 +39,8 @@ See [what the checks miss](experiments/engineering-feedback.md).
 Use the gitignored `temp/` for disposable working files in development or production.
 Each operation owns its directory and cleanup. For example, [the watcher](experiments/development-ports.md) keeps its port
 in `temp/dev/session-*/port` so a restart can reuse it without coordinating with other runs.
-After stopping all processes, you can delete `temp/`. Keep persistent files in `data/` and the database, never in `temp/`.
+TypeScript and `bun test` skip `temp/` during discovery. After stopping all processes, you can delete `temp/`.
+Keep persistent files in `data/` and the database, never in `temp/`.
 
 ## Database
 
@@ -106,6 +107,7 @@ Run `bun run test:browser` for filesystem storage or `bun run test:s3` for the s
 [The test server](../tests/browser/server.ts) uses a fresh database and disposable storage for each run.
 Neither command needs a storage switch or your S3 settings.
 [Backup command tests](../scripts/db-backup/s3.test.ts) also run against the emulator as part of `bun run test:tools`.
+The [storage test](../tests/browser/storage.browser.ts) requests a file from a test-only endpoint, even without the gallery.
 The S3 run exercises Bun's client and signed downloads, not compatibility with a specific provider.
 See [what we tried with three S3 servers](experiments/s3-emulators.md).
 

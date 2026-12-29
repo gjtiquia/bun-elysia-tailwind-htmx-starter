@@ -26,23 +26,36 @@ const interfaces = {
     ],
 };
 
-test("default development keeps the app and mailbox on loopback", () => {
-    const { app, dashboard } = getDevelopmentHosts(false, interfaces);
-    expect(app.listeners).toEqual(["127.0.0.1", "[::1]"]);
-    expect(app.addresses).toEqual(app.listeners);
-    expect(dashboard).toEqual({ host: "127.0.0.1", addresses: ["127.0.0.1"] });
+test("default development advertises only loopback origins", () => {
+    const hosts = getDevelopmentHosts(false, interfaces);
+    expect(hosts.listeners).toEqual(["127.0.0.1", "[::1]"]);
+    expect(hosts.ipv4).toEqual({ host: "127.0.0.1", addresses: ["127.0.0.1"] });
+    expect(hosts.getOrigins(3001)).toEqual([
+        "http://localhost:3001",
+        "http://127.0.0.1:3001",
+        "http://[::1]:3001",
+    ]);
 });
 
-test("network mode binds once per family but prints real IPv4 addresses for both services", () => {
-    const { app, dashboard } = getDevelopmentHosts(true, interfaces);
+test("network mode binds once per family and advertises real addresses on the selected port", () => {
+    const hosts = getDevelopmentHosts(true, interfaces);
     const addresses = ["127.0.0.1", "192.168.1.42", "100.64.12.34"];
-    expect(app.listeners).toEqual(["0.0.0.0", "[::1]"]);
-    expect(app.addresses).toEqual([...addresses, "[::1]"]);
-    expect(dashboard).toEqual({ host: "0.0.0.0", addresses });
+    expect(hosts.listeners).toEqual(["0.0.0.0", "[::1]"]);
+    expect(hosts.ipv4).toEqual({ host: "0.0.0.0", addresses });
+    expect(hosts.getOrigins(3002)).toEqual([
+        "http://localhost:3002",
+        "http://127.0.0.1:3002",
+        "http://192.168.1.42:3002",
+        "http://100.64.12.34:3002",
+        "http://[::1]:3002",
+    ]);
 });
 
-test("IPv4-only machines don't attempt an IPv6 bind", () => {
-    const { app } = getDevelopmentHosts(true, { wifi: [wifi] });
-    expect(app.listeners).toEqual(["0.0.0.0"]);
-    expect(app.addresses).toEqual(["127.0.0.1", wifi.address]);
+test("without external interfaces only IPv4 loopback URLs are advertised", () => {
+    const hosts = getDevelopmentHosts(true, {});
+    expect(hosts.listeners).toEqual(["0.0.0.0"]);
+    expect(hosts.getOrigins(80)).toEqual([
+        "http://localhost",
+        "http://127.0.0.1",
+    ]);
 });

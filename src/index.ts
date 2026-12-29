@@ -13,7 +13,7 @@ import { createAppStorage } from "../storage.config";
 const environment = process.env.NODE_ENV;
 const devHosts =
     environment === "development"
-        ? getDevelopmentHosts(process.argv.includes("--network")).app
+        ? getDevelopmentHosts(process.argv.includes("--network"))
         : undefined;
 
 const dbFilename = requiredEnv("DB_FILE_NAME");
@@ -45,7 +45,10 @@ const serverError = listenOnPort(
     preferredPort,
     environment,
     (port) => {
-        const authConfig = createAuthConfig(port, devHosts?.addresses);
+        const origins = devHosts?.getOrigins(port) ?? [
+            `http://127.0.0.1:${port}`,
+        ];
+        const authConfig = createAuthConfig(port, origins);
         const auth = createAuth(db, email, authConfig);
         const app = router(db, storage, auth, environment);
         if (devHosts) {
@@ -53,9 +56,7 @@ const serverError = listenOnPort(
         } else {
             app.listen({ hostname: "127.0.0.1", port, reusePort: false });
         }
-        const origins =
-            authConfig.trustedOrigins?.join(", ") ?? authConfig.origin;
-        logger.log(`🦊 Elysia is running at ${origins}`);
+        logger.log(`🦊 Elysia is running at ${origins.join(", ")}`);
     },
     process.env.DEV_PORT_FILE,
 );

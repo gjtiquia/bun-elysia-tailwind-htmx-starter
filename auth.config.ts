@@ -4,7 +4,7 @@ import { requiredEnv } from "./src/lib/env";
 
 export function createAuthConfig(
     port: number,
-    devHosts: readonly string[] = ["127.0.0.1"],
+    origins: string[],
 ): {
     origin: string;
     trustedOrigins?: string[];
@@ -13,15 +13,11 @@ export function createAuthConfig(
     rateLimit: boolean;
 } {
     if (process.env.NODE_ENV === "development") {
-        const origin = new URL(`http://localhost:${port}`).origin;
+        const [origin] = origins;
+        if (!origin) throw new Error("Missing development origin");
         return {
             origin,
-            trustedOrigins: [
-                origin,
-                ...devHosts.map(
-                    (host) => new URL(`http://${host}:${port}`).origin,
-                ),
-            ],
+            trustedOrigins: origins,
             // Cookies are shared across ports on the same host.
             cookiePrefix: `better-auth-${port}`,
             secret: loadDevelopmentSecret(),

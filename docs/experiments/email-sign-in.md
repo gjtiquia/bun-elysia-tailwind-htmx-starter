@@ -17,6 +17,9 @@ These observations apply to the pinned releases. See [options](../research/authe
   With a disposable database from the earlier example, Drizzle recreated `auth_verification` and kept a seeded row.
   Concurrent redemption produced one session in a single process; this isn't evidence about distributed deployments.
   This is not [Pilcrow's browser-bound recipe](https://auth.pilcrowonpaper.com/email-code-authentication).
+- Better Auth 1.7.6 sorts challenges by `createdAt`. In a fast local loop two sends sometimes shared a millisecond
+  and the last emailed code failed. The ordered resend tests now advance the clock between sends, not between guesses.
+  This doesn't resolve ties in production. Recheck with the installed adapter before relying on same-time ordering.
 - The OTP plugin also registers password reset, including creation of a password credential.
   [The config](../../src/features/auth/service.ts) disables those routes and the built-in HTML error page.
   Other library endpoints are not limited to what appears in our UI. Check the installed version when adding plugins.

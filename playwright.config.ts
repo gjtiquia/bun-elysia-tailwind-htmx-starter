@@ -9,7 +9,7 @@ export default defineConfig({
         gracefulShutdown: { signal: "SIGTERM", timeout: 3000 },
         // Playwright exposes named captures to workers. Its baseURL fixture reads PLAYWRIGHT_TEST_BASE_URL.
         wait: {
-            stdout: /Ready: (?<playwright_test_base_url>http:\/\/127\.0\.0\.1:\d+) (?<test_mailbox>http:\/\/127\.0\.0\.1:\d+)\r?\n/,
+            stdout: /Ready: (?<playwright_test_base_url>http:\/\/127\.0\.0\.1:\d+)(?: (?<test_mailbox>http:\/\/127\.0\.0\.1:\d+))?\r?\n/,
         },
     },
 });

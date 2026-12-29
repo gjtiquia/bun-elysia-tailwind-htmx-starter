@@ -219,6 +219,9 @@ test("only one simultaneous verification succeeds; a consumed code cannot sign i
 test("resending replaces a code and three wrong guesses exhaust the replacement", async () => {
     const { post, sendAsync } = await setupAsync();
     const old = await sendAsync();
+    // Better Auth orders challenges by createdAt, stored to the millisecond.
+    setSystemTime(Date.now() + 1000);
+    onTestFinished(() => setSystemTime());
     const otp = await sendAsync();
     const wrong = old === otp ? (otp === "000000" ? "111111" : "000000") : old;
     for (let i = 0; i < 3; i++) {
@@ -372,8 +375,13 @@ test("a malformed code is not echoed in the response", async () => {
 
 test("the HTTP limiter counts send and resend together", async () => {
     const { post, messagesAsync } = await setupAsync(true);
-    for (let i = 0; i < 3; i++)
+    // Distinct send times, all within the same rate-limit window.
+    const now = Date.now();
+    onTestFinished(() => setSystemTime());
+    for (let i = 0; i < 3; i++) {
+        setSystemTime(now + i * 1000);
         expect((await post(sendPath, sendBody)).status).toBe(200);
+    }
     const limited = await post(sendPath, sendBody);
     expect(limited.status).toBe(429);
 

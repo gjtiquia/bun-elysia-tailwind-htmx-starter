@@ -1,8 +1,10 @@
 # Extending the examples
 
 [Startup](../src/index.ts) configures storage, email, authentication and the database.
-Name factories for the action and variables for the result: `const authConfig = createAuthConfig(port)`.
-The [listener](../src/features/server/listen.ts) passes each port candidate to startup so auth uses the same origin as the app.
+Name factories for the action and variables for the result: `const authConfig = createAuthConfig(port, origins)`.
+The [server](../src/features/server/dev-hosts.ts) builds dev URLs for each [port candidate](../src/features/server/listen.ts).
+Startup prints the listener URLs and passes the same development origins to auth.
+In production the listener is on loopback, but auth uses the public HTTPS origin.
 [Authentication](authentication.md) covers local mail and production setup.
 Read required settings with [requiredEnv](../src/lib/env/index.ts) there. Pass typed values to constructors, not `process.env`.
 Missing or blank required settings throw. For database and server failures, log the error and exit at the call site.
@@ -76,7 +78,7 @@ If there's nothing to return on success, an `Error | null` can suffice, as in [f
 - Keep expected rejections quiet. Return a safe message, not the underlying exception.
   The [router](../src/router.ts) logs unexpected throws and rejections, not returned error values or explicit 500 responses.
   Only `NODE_ENV=development` lets Elysia show unexpected error details to clients. Don't expose the dev server publicly.
-- [Force the failure](../tests/http/counter.test.ts) and check both the response and the diagnostic.
+- [Force the failure](../tests/http/errors.test.ts) and check both the response and the diagnostic.
   [Environment tests](../tests/http/errors.test.ts) exercise the same endpoint with different router settings.
   [Read the logs](operations.md) for request history, error codes and stack frames.
 
@@ -120,13 +122,13 @@ For example, the [upload route](../src/routes/fragments/images/_router.ts) keeps
 The handler returns a retry form with 422 for invalid images or 500 if saving fails.
 We borrow [Elysia's service and model roles](https://elysiajs.com/essential/best-practice.html)
 but keep controllers under `src/routes/` so the directory shows the HTTP surface.
-[Pages](../src/pages/CounterPage.tsx) compose features. Use named exports outside routers and suffix async helpers with `Async`.
+[Pages](../src/pages/) compose features. Use named exports outside routers and suffix async helpers with `Async`.
 
 ## Check the change
 
 Use the smallest test that can catch the regression.
-Colocate [focused tests](../src/features/images/image-format.test.ts). Move larger suites into feature-local `tests/`.
-Test HTTP contracts in [tests/http/](../tests/http/counter.test.ts) through the full router, not by importing handlers.
+Colocate [focused tests](../src/features/server/listen.test.ts). Move larger suites into feature-local `tests/`.
+Test HTTP contracts in [tests/http/](../tests/http/health.test.ts) through the full router, not by importing handlers.
 Keep shared helpers like the [isolated test app](../tests/support/test-app.ts) in `tests/support/`.
 Use `bun test` for the fast feedback loop, including which data a fragment returns.
 Use [Playwright](../tests/browser/) when the browser must decode a file, apply an HTMX swap or download a response.
@@ -142,20 +144,20 @@ Start with the feature folder and follow its imports. The examples are ordinary 
 - Remove the page, navigation and home links, then its page, API and fragment routes and registrations.
   Counter also owns `/api/count`. Keep `/api/health` when removing `/api/images/health`.
 - Remove the browser initializer from [the entry](../src/pages/scripts/index.ts), then the feature and its HTTP and browser tests.
-  Check fixtures and links in active docs. If both counter and gallery go, keep the build entry and a Playwright page check.
+  Check fixtures and links in active docs. Keep the entry even when empty. The [home test](../tests/browser/home.browser.ts)
+  checks the generated assets and local navigation without naming any examples.
 - Check table consumers with `bun run inspect counterTable` or `bun run inspect imagesTable`.
   The [database cookbook](../src/db/db.test.ts) owns its own table. Storage doesn't need the gallery.
-  Keeping S3 mode alone doesn't test a signed download once you remove the only download scenario.
-  Backups can use S3 even without uploads. Check [storage configuration](../storage.config.ts) and the backup command tests
-  before retiring the test server, `test:s3`, environment settings or dependencies. Local mail also uses `emulates`.
+  Keep `test:s3` with storage. Its [download check](../tests/browser/storage.browser.ts) doesn't need the gallery.
+  Backups can use S3 even without uploads. Backup tests and local mail also use `emulates`.
 - To remove sign-in, follow `bun run inspect createAuth`. Remove its startup settings, router registration, account navigation,
   [account](../src/routes/account.tsx), [sign-in](../src/routes/sign-in.tsx) and [auth mount](../src/routes/api/auth/).
   Remove the sign-in, change-email and account initializers from [the browser entry](../src/pages/scripts/index.ts).
   Remove the two pages, [feature](../src/features/auth/), config and Better Auth dependency.
   Remove account and auth config tests; unwind setup in [HTTP](../tests/support/test-app.ts) and
-  [browser](../tests/browser/server.ts) fixtures. If no browser test reads email, remove its mailbox and the corresponding
-  [Playwright readiness capture](../playwright.config.ts). Keep the app URL.
-  Keep Resend and the local dev mailbox if another feature sends mail. If removing email too, remove fleet startup.
+  [browser](../tests/browser/server.ts) fixtures. Without a test mailbox, print just `console.log("Ready:", server.url.origin)`.
+  Keep Resend and the dev mailbox if another feature sends mail. Otherwise remove the mailbox, delivery settings and split
+  commands. Both dev modes can call [runWatchersAsync(network)](../scripts/dev/watchers.ts) without email.
   Don't drop [account tables](../src/db/schema.ts) as part of removing the UI.
 - Run `bun run check` and `bun run test:browser`. Browser tests bypass the production schema check.
   Point `DB_FILE_NAME` at a fresh temporary file for both `bun run db:push` and `bun run dev`.

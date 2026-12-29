@@ -7,7 +7,7 @@ Read these before repeating a comparison. They record what we tried, not require
 - [Email sign-in](email-sign-in.md): what did the SDKs, local inbox and real database actually do?
 - [SQLite backups](sqlite-backups.md): what survives a live snapshot, interrupted app and restore across machines?
 - [Logging](logging.md): where did private data show up, and which layer should report a failure?
-- [Removing examples](removing-examples.md): what still needs to work after deleting either demo or both?
+- [Removing examples](removing-examples.md): what still needs to work after deleting some or all of the examples?
 - [Tool ownership](tool-ownership.md): did moving tests beside commands and rules reduce unrelated edits?
 - [Feature extensions](agent-extensions.md): did new checks change what fresh agents submitted?
 - [Engineering feedback](engineering-feedback.md): which review corrections can tools and examples prevent?

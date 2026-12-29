@@ -65,6 +65,35 @@ test("development local mail requires an explicit loopback origin", async () => 
     }
 });
 
+test("real delivery requires credentials and production never falls back to local mail", async () => {
+    for (const mode of ["development", "production"]) {
+        for (const key of ["RESEND_API_KEY", "RESEND_FROM"]) {
+            const child = startEmail({
+                NODE_ENV: mode,
+                EMAIL_DELIVERY: mode === "development" ? "resend" : undefined,
+                [key]: " ",
+            });
+            expect(await child.exited).not.toBe(0);
+            expect(await new Response(child.stderr).text()).toContain(
+                key + " must be set",
+            );
+        }
+    }
+
+    for (const delivery of ["local", "typo"]) {
+        const child = startEmail({
+            NODE_ENV: "production",
+            EMAIL_DELIVERY: delivery,
+        });
+        expect(await child.exited).not.toBe(0);
+        expect(await new Response(child.stderr).text()).toContain(
+            "EMAIL_DELIVERY must be resend",
+        );
+    }
+    const production = startEmail({ NODE_ENV: "production" });
+    expect(await production.exited).toBe(0);
+});
+
 function startEmail(env: Record<string, string | undefined>, code = "") {
     return Bun.spawn(
         [
