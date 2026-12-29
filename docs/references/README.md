@@ -2,6 +2,7 @@
 
 Use these notes to make decisions that carry across projects. They explain tradeoffs, not how this starter is configured.
 
+- [HTTP caching](http-caching.md): when can the browser skip a request, and what does Back restore?
 - [Object storage](object-storage.md): how to organize objects without making them public.
 - [Database backups](database-backups.md): what to save and how to know you can recover it.
 - [SSH port forwarding](ssh-port-forwarding.md): when to reach a live service and when to use a local copy.

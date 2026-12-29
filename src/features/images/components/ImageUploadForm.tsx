@@ -14,6 +14,7 @@ export function ImageUploadForm({ error }: { error?: string }) {
             data-hx-post="/fragments/images/upload"
             data-hx-target="this"
             data-hx-swap="outerHTML"
+            data-hx-disable="find input, find button"
         >
             <label class="flex max-w-full flex-col gap-2">
                 {imageFormatLabel}

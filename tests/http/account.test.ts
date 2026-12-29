@@ -16,7 +16,9 @@ test("anonymous and signed-in pages redirect in opposite directions", async () =
     const account = await get("/account");
     expect(account.status).toBe(303);
     expect(account.headers.get("location")).toBe("/sign-in");
-    expect((await get("/sign-in")).status).toBe(200);
+    const signIn = await get("/sign-in");
+    expect(signIn.status).toBe(200);
+    expect(await signIn.text()).toStartWith("<!doctype html>");
     expect((await get("/api/account")).status).toBe(404);
     expect(await (await get(sessionPath)).json()).toBeNull();
 
@@ -25,7 +27,9 @@ test("anonymous and signed-in pages redirect in opposite directions", async () =
     expect(page.status).toBe(303);
     expect(page.headers.get("location")).toBe("/account");
     expect(page.headers.get("cache-control")).toBe("no-store");
-    expect((await get("/account", cookie)).status).toBe(200);
+    const signedIn = await get("/account", cookie);
+    expect(signedIn.status).toBe(200);
+    expect(await signedIn.text()).toStartWith("<!doctype html>");
     expect((await post("/api/auth/sign-out", {}, cookie)).status).toBe(200);
     expect((await get("/sign-in", cookie)).status).toBe(200);
 });

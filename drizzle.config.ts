@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { defineConfig } from "drizzle-kit";
+import { pathToFileURL } from "node:url";
 import { requiredEnv } from "./src/lib/env";
 
 export default defineConfig({
@@ -7,6 +8,6 @@ export default defineConfig({
     schema: "./src/db/schema.ts",
     dialect: "sqlite",
     dbCredentials: {
-        url: requiredEnv("DB_FILE_NAME"),
+        url: pathToFileURL(requiredEnv("DB_FILE_NAME")).href,
     },
 });

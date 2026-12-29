@@ -32,3 +32,54 @@ test.each(["index.ts", "index.mts"])(
             );
     },
 );
+
+test("check literal runtime loads without blocking browser helpers or type queries", async () => {
+    const messages = await lintSourceAsync(
+        "src/pages/scripts/index.ts",
+        `
+        const loadServiceAsync = () => import("../../features/counter/service.js");
+        const db = require("../../db");
+        const loadSchemaAsync = () => import("../../db/schema");
+        const loadAuthAsync = () => import("better-auth");
+        const loadFsAsync = () => import("node:fs");
+        const loadClientAsync = () => import("better-auth/client");
+        type Db = typeof import("../../db");
+        require("browser-sdk/service.js");
+        `,
+    );
+    expect(messages.map(({ line }) => line)).toEqual([2, 3, 4, 5, 6]);
+});
+
+test("browser import boundaries match server modules with explicit extensions", async () => {
+    const extensions = ["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"];
+    const serverModules = [
+        "../../features/counter/service",
+        "../../db",
+        "../../lib/bun-storage",
+        "../../../auth.config",
+        "../../../email.config",
+        "../../../storage.config",
+    ];
+    const blocked = serverModules.flatMap((path) =>
+        extensions.map((extension) => `import "${path}.${extension}";`),
+    );
+    const allowed = [
+        'import type { Count } from "../../features/counter/service.js";',
+        'import "../../features/counter/service-client.js";',
+        'import "../../features/counter/db-browser.js";',
+        'import "../../../storage.config.client.js";',
+        'import "better-auth/client";',
+        'import "browser-sdk/service.js";',
+        'import "idb/db.js";',
+    ];
+    const messages = await lintSourceAsync(
+        "src/pages/scripts/counter.ts",
+        [...blocked, ...allowed].join("\n"),
+    );
+    expect(messages.map(({ line, ruleId }) => [line, ruleId])).toEqual(
+        blocked.map((_, i) => [
+            i + 1,
+            "@typescript-eslint/no-restricted-imports",
+        ]),
+    );
+});

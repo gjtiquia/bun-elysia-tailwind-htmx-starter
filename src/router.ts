@@ -23,8 +23,22 @@ export default function router(
     auth: Auth,
     environment: string | undefined,
 ) {
+    const app = new Elysia();
+    if (environment === "development") {
+        // @elysia/static 1.4.11 keeps the old ETag and file size across watcher rebuilds, even at maxAge: 0.
+        for (const name of ["index.js", "styles.css"]) {
+            app.get(
+                `/public/${name}`,
+                () =>
+                    new Response(Bun.file(`src/pages/public/${name}`), {
+                        headers: { "cache-control": "no-store" },
+                    }),
+            );
+        }
+    }
+
     return (
-        new Elysia()
+        app
             .onError(({ error, request, route, status }) => {
                 // Leave expected HTTP errors to Elysia and route-specific retry forms.
                 if (
@@ -59,6 +73,7 @@ export default function router(
                 staticPlugin({
                     assets: "src/pages/public",
                     prefix: "/public",
+                    alwaysStatic: environment === "production",
                     maxAge: environment === "production" ? 86400 : 0,
                 }),
             )

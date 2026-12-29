@@ -4,15 +4,18 @@ import { BaseLayout } from "./layouts/BaseLayout";
 export function AccountPage({
     email,
     sessionId,
+    userUpdatedAt,
 }: {
     email: string;
     sessionId: string;
+    userUpdatedAt: string;
 }) {
     return (
         <BaseLayout title="Starter - Account">
             <main
                 data-js-account=""
                 data-session-id={Bun.escapeHTML(sessionId)}
+                data-user-updated-at={userUpdatedAt}
                 class="flex flex-col items-start gap-4 p-4"
             >
                 <h1 class="font-bold">Account</h1>
@@ -27,11 +30,14 @@ export function AccountPage({
                 <p role="alert"></p>
 
                 <h2 class="font-bold">Active sessions</h2>
-                <ul id="sessions" class="flex w-full flex-col gap-2"></ul>
-                <button id="sign-out-others" class="border px-2 py-1">
+                <div id="session-list" class="w-full">
+                    <ul id="sessions" class="flex flex-col gap-2"></ul>
+                    <p role="alert"></p>
+                </div>
+                <button id="sign-out-others" class="border px-2 py-1" disabled>
                     Sign out other sessions
                 </button>
-                <button id="sign-out-all" class="border px-2 py-1">
+                <button id="sign-out-all" class="border px-2 py-1" disabled>
                     Sign out of all devices
                 </button>
 
@@ -80,7 +86,7 @@ export function AccountPage({
                     This permanently deletes your account and signs you out
                     everywhere.
                 </p>
-                <button id="delete-account" class="border px-2 py-1">
+                <button id="delete-account" class="border px-2 py-1" disabled>
                     Delete account
                 </button>
             </main>

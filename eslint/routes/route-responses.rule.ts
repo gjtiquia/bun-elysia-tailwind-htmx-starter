@@ -5,7 +5,7 @@ import {
     type TSESTree,
 } from "@typescript-eslint/utils";
 import { findEnclosingFunction } from "../enclosing-function";
-import { httpMethods } from "./http-methods";
+import { isDeclaredHttpHandler } from "./http-methods";
 import { classifyRouteFile } from "./route-tree";
 
 type Message = "html" | "document" | "data";
@@ -28,6 +28,11 @@ export const routeResponses: TSESLint.RuleModule<Message> = {
         function checkBody(node: TSESTree.Node | null | undefined) {
             if (!node) return;
             if (
+                ASTUtils.isTypeAssertion(node) ||
+                node.type === Node.TSSatisfiesExpression
+            )
+                return checkBody(node.expression);
+            if (
                 node.type === Node.JSXElement ||
                 node.type === Node.JSXFragment
             ) {
@@ -38,11 +43,9 @@ export const routeResponses: TSESLint.RuleModule<Message> = {
                 node.type === Node.ObjectExpression ||
                 node.type === Node.ArrayExpression
             ) {
-                const handler = findEnclosingFunction(node);
                 if (
                     tree !== "api" &&
-                    handler?.type === Node.FunctionDeclaration &&
-                    httpMethods.includes(handler.id?.name ?? "")
+                    isDeclaredHttpHandler(findEnclosingFunction(node))
                 )
                     context.report({ node, messageId: "data" });
                 return;

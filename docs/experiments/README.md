@@ -2,6 +2,7 @@
 
 Read these before repeating a comparison. They record what we tried, not requirements for every project.
 
+- [Browser navigation](browser-navigation.md): when did hover, repeat visits and Back save requests or show old data?
 - [Development ports](development-ports.md): how do concurrent checkouts keep their URLs and sessions separate?
 - [Route boundaries](route-boundaries.md): which misplaced handlers and schema splits can lint catch?
 - [Email sign-in](email-sign-in.md): what did the SDKs, local inbox and real database actually do?

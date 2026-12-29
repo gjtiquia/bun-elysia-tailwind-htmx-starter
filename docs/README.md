@@ -68,6 +68,11 @@ Each lives at `.agents/skills/<name>/SKILL.md`. Keep them matched to the vendore
 
 Production caches static files for a day. Set `VERSION` per release to invalidate CSS and JS URLs.
 By default the server uses the Git revision, or a startup timestamp without a commit.
+Restart after a production rebuild. In development the two watched outputs bypass the static file cache.
+See [why](experiments/browser-navigation.md#deployment-and-watcher-checks).
+
+For a page that can tolerate stale HTML, try [caching one page](research/navigation-prefetching.md).
+Don't prefetch the entire navigation: [even a no-store response can be used at click time](experiments/browser-navigation.md).
 
 ## Storage
 

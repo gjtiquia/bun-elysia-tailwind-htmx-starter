@@ -57,12 +57,39 @@ test("sign in with the emailed code and sign out", async ({
         sameSite: "Lax",
         path: "/",
     });
+    const listing = await holdAuthRequestAsync(page, "list-sessions");
     await page.goto("/sign-in");
     await expect(page).toHaveURL("/account");
+    await listing.ready;
+    await expect(
+        page.getByRole("button", { name: "Sign out other sessions" }),
+    ).toBeDisabled();
+    await expect(
+        page.getByRole("button", { name: "Delete account" }),
+    ).toBeDisabled();
     const session = await page.request.get("/api/auth/get-session");
     expect((await session.json()).user.email).toBe(email);
+    // A form finishing during sign-out must not make more account actions available.
+    const delivery = await holdAuthRequestAsync(
+        page,
+        "email-otp/send-verification-otp",
+    );
+    await page.getByLabel("New email address").fill("draft@example.test");
+    await page
+        .getByRole("button", { name: "Send code to current email" })
+        .click();
+    await delivery.ready;
+    const logout = await holdAuthRequestAsync(page, "sign-out");
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await logout.ready;
+    delivery.release();
+    const form = page.locator("form");
+    await expect(form).toHaveAttribute("aria-busy", "false");
+    await expect(form).toHaveJSProperty("inert", true);
+    logout.release();
     await expect(page).toHaveURL(/\/sign-in$/);
+    listing.release();
+
     expect(
         await (await page.request.get("/api/auth/get-session")).json(),
     ).toBeNull();
@@ -122,25 +149,72 @@ test("verify both inboxes, then cancel or confirm account deletion on mobile", a
     await expect(
         page.getByText("Current session", { exact: false }),
     ).toBeVisible();
-    const user = (
-        await (await page.request.get("/api/auth/get-session")).json()
-    ).user;
-    await page.getByLabel("New email address").fill(newEmail);
+    const { user, session } = await (
+        await page.request.get("/api/auth/get-session")
+    ).json();
+    const staleTab = await page.context().newPage();
+    await staleTab.goto("/account");
+    await expect(staleTab.getByText(/Current session/)).toBeVisible();
+    const address = page.getByLabel("New email address");
+    await address.fill("draft@example.test");
+    const currentDelivery = await holdAuthRequestAsync(
+        page,
+        "email-otp/send-verification-otp",
+    );
     await page
         .getByRole("button", { name: "Send code to current email" })
         .click();
+    await currentDelivery.ready;
+    await address.fill(newEmail);
+    currentDelivery.release();
     const currentCodeInput = page.getByLabel("Current email code");
     await expect(currentCodeInput).toBeVisible();
+    await expect(address).toHaveValue(newEmail);
     await currentCodeInput.fill(await readCodeAsync(request, currentEmail));
+    const destinationDelivery = await holdAuthRequestAsync(
+        page,
+        "email-otp/request-email-change",
+    );
     await page.getByRole("button", { name: "Send code to new email" }).click();
+    await destinationDelivery.ready;
+    await expect(address).not.toBeEditable();
+    destinationDelivery.release();
     const newCodeInput = page.getByLabel("New email code");
     await expect(newCodeInput).toBeVisible();
+    await expect(address).not.toBeEditable();
     await newCodeInput.fill(await readCodeAsync(request, newEmail));
     await page.getByRole("button", { name: "Confirm email change" }).click();
     await expect(page.getByText(`Signed in as: ${newEmail}`)).toBeVisible();
-    expect(
-        (await (await page.request.get("/api/auth/get-session")).json()).user,
-    ).toMatchObject({ email: newEmail, id: user.id });
+    const updated = await (
+        await page.request.get("/api/auth/get-session")
+    ).json();
+    expect(updated.user).toMatchObject({ email: newEmail, id: user.id });
+    expect(updated.session.id).toBe(session.id);
+
+    await test.step("the old tab reloads instead of asking for a code that won't arrive", async () => {
+        await expect(
+            staleTab.getByText(`Signed in as: ${currentEmail}`),
+        ).toBeVisible();
+        await staleTab
+            .getByLabel("New email address")
+            .fill("next@example.test");
+        const verification = staleTab.waitForResponse(
+            "**/api/auth/email-otp/send-verification-otp",
+        );
+        await staleTab
+            .getByRole("button", { name: "Send code to current email" })
+            .click();
+        expect((await verification).status()).toBe(409);
+        await expect(
+            staleTab.getByText(`Signed in as: ${newEmail}`),
+        ).toBeVisible();
+        await expect(staleTab.getByLabel("Current email code")).toBeHidden();
+        const outbox = await request.get(
+            `${process.env.TEST_MAILBOX}/__admin/outbox?to=${currentEmail}`,
+        );
+        expect((await outbox.json()).messages).toHaveLength(2);
+        await staleTab.close();
+    });
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(320);
@@ -254,18 +328,43 @@ test("email change distinguishes an invalid address from a consumed verification
     await expect(code).toBeVisible();
     await code.fill(await readCodeAsync(request, currentEmail));
     const send = page.getByRole("button", { name: "Send code to new email" });
-    await send.click();
     const alert = page.locator("form").getByRole("alert");
+    await address.fill(currentEmail);
+    await send.click();
+    await expect(alert).toContainText("different address");
+    await address.fill("invalid@example");
+    await send.click();
     await expect(alert).toContainText("valid email address");
     await address.fill(`next-${crypto.randomUUID()}@example.test`);
     await failNextSendAsync(request);
+    const delivery = await holdAuthRequestAsync(
+        page,
+        "email-otp/request-email-change",
+    );
     await send.click();
+    await delivery.ready;
+    await expect(address).not.toBeEditable();
+    delivery.release();
     await expect(alert).toContainText("Start over");
+    await expect(address).toBeEditable();
     await page.getByRole("link", { name: "Start over" }).click();
     await expect(
         page.getByRole("button", { name: "Send code to current email" }),
     ).toBeEnabled();
 });
+
+async function holdAuthRequestAsync(page: Page, endpoint: string) {
+    const ready = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    page.once("close", () => release.resolve());
+    // Keep interception active while several requests are paused. A one-shot route can release them early.
+    await page.route(`**/api/auth/${endpoint}`, async (route) => {
+        ready.resolve();
+        await release.promise;
+        await route.continue();
+    });
+    return { ready: ready.promise, release: release.resolve };
+}
 
 async function failNextSendAsync(request: APIRequestContext) {
     const fault = await request.post(

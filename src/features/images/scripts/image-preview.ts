@@ -4,12 +4,32 @@ import {
     invalidImageMessage,
 } from "../supported-images";
 
+const pickerSelector = "[data-js-image-preview]";
+const errorSelector = '[role="alert"]';
+
 export function initImagePreview() {
+    if (!("htmx" in window)) {
+        const picker = document.querySelector<HTMLInputElement>(pickerSelector);
+        const form = picker?.form;
+        if (!picker || !form) return;
+
+        form.addEventListener("submit", (event) => event.preventDefault());
+        picker.disabled = true;
+
+        const errorElement = form.querySelector<HTMLElement>(errorSelector);
+        if (errorElement) {
+            errorElement.textContent =
+                "Image upload is unavailable. Reload the page to try again.";
+            errorElement.hidden = false;
+        }
+        return;
+    }
+
     // HTMX replaces the whole form after each upload.
     document.addEventListener("change", async ({ target }) => {
         if (
             !(target instanceof HTMLInputElement) ||
-            !target.matches("[data-js-image-preview]")
+            !target.matches(pickerSelector)
         ) {
             return;
         }
@@ -19,7 +39,7 @@ export function initImagePreview() {
         );
         const image = preview?.querySelector("img");
         const errorElement =
-            target.form?.querySelector<HTMLElement>('[role="alert"]');
+            target.form?.querySelector<HTMLElement>(errorSelector);
         if (!preview || !image || !errorElement) return;
 
         preview.hidden = true;

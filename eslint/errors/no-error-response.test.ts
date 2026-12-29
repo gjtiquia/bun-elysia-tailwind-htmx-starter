@@ -25,6 +25,29 @@ test("keep internal errors out of HTTP bodies, not out of server logs", async ()
         expect(message.ruleId).toBe("starter/no-error-response");
 });
 
+test("check direct returns from variable-declared HTTP handlers", async () => {
+    const messages = await lintSourceAsync(
+        "src/routes/api/count.ts",
+        `
+        export const GET = (failure: Error) => ({ message: failure.message } as const);
+        export const POST = (failure: Error) => {
+            return { message: failure.message };
+        };
+        export const PATCH = function update(failure: Error) {
+            return { message: failure.message };
+        };
+        export const PUT = (input: { message: string }) => ({ message: input.message });
+        const diagnostic = (failure: Error) => ({ message: failure.message });
+    `,
+    );
+
+    expect(messages).toMatchObject([
+        { line: 2, ruleId: "starter/no-error-response" },
+        { line: 4, ruleId: "starter/no-error-response" },
+        { line: 7, ruleId: "starter/no-error-response" },
+    ]);
+});
+
 test("check thrown failure details returned from the router hook", async () => {
     const messages = await lintSourceAsync(
         "src/router.ts",
@@ -33,11 +56,13 @@ test("check thrown failure details returned from the router hook", async () => {
             if (error.stack) return error.message;
             return status(500, \`Failure: \${error.message}\`);
         });
+        app.onError(({ error }: { error: TypeError }) => ({ message: error.message }));
     `,
     );
     expect(messages).toMatchObject([
         { line: 3, ruleId: "starter/no-error-response" },
         { line: 4, ruleId: "starter/no-error-response" },
+        { line: 6, ruleId: "starter/no-error-response" },
     ]);
 });
 

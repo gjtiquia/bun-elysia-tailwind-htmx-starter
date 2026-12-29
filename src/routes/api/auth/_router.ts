@@ -18,8 +18,12 @@ export default function router(auth: Auth) {
             );
         }
 
-        // A stale page must not act on a replacement login. Only the cookie authenticates the request.
+        // A stale page must not act on a different login or stale user details.
+        // Only the cookie authenticates the request.
         const displayedSessionId = request.headers.get("x-account-session");
+        const displayedUserUpdatedAt = request.headers.get(
+            "x-account-user-updated-at",
+        );
         if (displayedSessionId) {
             const { data, error } = await tryCatchAsync(() =>
                 auth.api.getSession({
@@ -28,7 +32,12 @@ export default function router(auth: Auth) {
                 }),
             );
             if (error) return reportAuthFailure("Could not read session");
-            if (data?.session.id !== displayedSessionId) {
+            if (
+                data?.session.id !== displayedSessionId ||
+                (displayedUserUpdatedAt !== null &&
+                    data.user.updatedAt.toISOString() !==
+                        displayedUserUpdatedAt)
+            ) {
                 return Response.json(
                     { code: "SESSION_CHANGED" },
                     { status: 409 },

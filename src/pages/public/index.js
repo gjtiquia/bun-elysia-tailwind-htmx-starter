@@ -2022,10 +2022,17 @@ var emailOTPClient = () => {
   };
 };
 // src/features/auth/scripts/auth-client.ts
-var sessionId = document.querySelector("[data-js-account]")?.dataset.sessionId;
+var account = document.querySelector("[data-js-account]");
+var sessionId = account?.dataset.sessionId;
+var userUpdatedAt = account?.dataset.userUpdatedAt;
 var authClient = createAuthClient({
   fetchOptions: {
-    headers: sessionId ? { "x-account-session": sessionId } : {}
+    headers: {
+      ...sessionId && { "x-account-session": sessionId },
+      ...userUpdatedAt && {
+        "x-account-user-updated-at": userUpdatedAt
+      }
+    }
   },
   plugins: [emailOTPClient()]
 });
@@ -2051,14 +2058,19 @@ async function submitAsync(root, action, failureMessage, unavailableMessage = "S
     return null;
   const alert = root.querySelector('[role="alert"]');
   const buttons = root.querySelectorAll("button:enabled");
+  const pendingForms = root.querySelectorAll('form[aria-busy="true"]:not([inert])');
   alert.textContent = "";
   root.ariaBusy = "true";
   for (const button of buttons)
     button.disabled = true;
+  for (const form of pendingForms)
+    form.inert = true;
   const { data: response, error } = await tryCatchAsync(action);
   root.ariaBusy = "false";
   for (const button of buttons)
     button.disabled = false;
+  for (const form of pendingForms)
+    form.inert = false;
   if (error) {
     alert.textContent = "Check your connection and try again.";
     return null;
@@ -2089,37 +2101,49 @@ async function initAccountAsync() {
   const root = document.querySelector("[data-js-account]");
   if (!root)
     return;
-  root.querySelector("#sign-out").onclick = () => signOutAsync(root);
-  root.querySelector("#sign-out-all").onclick = async () => {
+  let signOutPromise;
+  root.querySelector("#sign-out").onclick = () => {
+    signOutPromise = signOutAsync(root);
+  };
+  const sessions = await submitAsync(root.querySelector("#session-list"), () => authClient.listSessions(), "Could not load sessions. Reload to retry.");
+  if (signOutPromise && await signOutPromise)
+    return;
+  const signOutAll = root.querySelector("#sign-out-all");
+  const signOutOthers = root.querySelector("#sign-out-others");
+  const deleteAccount = root.querySelector("#delete-account");
+  signOutAll.disabled = false;
+  signOutOthers.disabled = false;
+  deleteAccount.disabled = false;
+  signOutAll.onclick = async () => {
     const revokeResult = await submitAsync(root, () => authClient.revokeSessions(), "Could not sign out everywhere.");
     if (revokeResult)
       location.replace("/sign-in");
   };
-  root.querySelector("#sign-out-others").onclick = async () => {
+  signOutOthers.onclick = async () => {
     const revokeResult = await submitAsync(root, () => authClient.revokeOtherSessions(), "Could not sign out other sessions.");
     if (!revokeResult)
       return;
     for (const row of root.querySelectorAll("#sessions li:has(button)"))
       row.remove();
   };
-  root.querySelector("#delete-account").onclick = async () => {
+  deleteAccount.onclick = async () => {
     if (!confirm("Permanently delete your account and sign out everywhere? This cannot be undone."))
       return;
     const deleteResult = await submitAsync(root, () => authClient.deleteUser({}), "Could not delete account. Sign in again and retry.");
     if (deleteResult)
       location.replace("/sign-in");
   };
-  await loadSessionsAsync(root);
+  if (sessions)
+    renderSessions(root, sessions);
 }
 async function signOutAsync(root) {
   const signOutResult = await submitAsync(root, () => authClient.signOut(), "Could not sign out. Please try again.");
-  if (signOutResult)
-    location.replace("/sign-in");
+  if (!signOutResult)
+    return false;
+  location.replace("/sign-in");
+  return true;
 }
-async function loadSessionsAsync(root) {
-  const sessions = await submitAsync(root, () => authClient.listSessions(), "Could not load sessions. Reload to retry.");
-  if (!sessions)
-    return;
+function renderSessions(root, sessions) {
   const list = root.querySelector("#sessions");
   for (const session of sessions) {
     const row = document.createElement("li");
@@ -2161,13 +2185,15 @@ function initChangeEmail() {
   let step = "start";
   form.onsubmit = async (event) => {
     event.preventDefault();
+    if (form.ariaBusy === "true")
+      return;
     const newEmail = newEmailInput.value.trim();
     const otp = codeInput.value;
+    if (newEmail.toLowerCase() === currentEmail.toLowerCase()) {
+      form.querySelector('[role="alert"]').textContent = "Enter a different address.";
+      return;
+    }
     if (step === "start") {
-      if (newEmail.toLowerCase() === currentEmail.toLowerCase()) {
-        form.querySelector('[role="alert"]').textContent = "Enter a different address.";
-        return;
-      }
       const sendResult = await submitAsync(form, () => authClient.emailOtp.sendVerificationOtp({
         email: currentEmail,
         type: "email-verification"
@@ -2175,7 +2201,6 @@ function initChangeEmail() {
       if (!sendResult)
         return;
       step = "current";
-      newEmailInput.value = newEmail;
       label.hidden = false;
       label.textContent = "Current email code";
       codeInput.hidden = false;
@@ -2187,14 +2212,15 @@ function initChangeEmail() {
       return;
     }
     if (step === "current") {
+      newEmailInput.readOnly = true;
       const requestResult = await submitAsync(form, () => authClient.emailOtp.requestEmailChange({ newEmail, otp }), "Check the code or start over to request another.", "Could not send the new code. Start over to verify your current address again.");
       if (!requestResult) {
+        newEmailInput.readOnly = false;
         codeInput.select();
         return;
       }
       step = "new";
       newEmailInput.value = newEmail;
-      newEmailInput.readOnly = true;
       label.textContent = "New email code";
       help.textContent = "Check your new inbox. If the address is already in use, no code will arrive.";
       button.textContent = "Confirm email change";
@@ -2301,14 +2327,30 @@ function findImageFormatForFilename(filename) {
 }
 
 // src/features/images/scripts/image-preview.ts
+var pickerSelector = "[data-js-image-preview]";
+var errorSelector = '[role="alert"]';
 function initImagePreview() {
+  if (!("htmx" in window)) {
+    const picker = document.querySelector(pickerSelector);
+    const form = picker?.form;
+    if (!picker || !form)
+      return;
+    form.addEventListener("submit", (event) => event.preventDefault());
+    picker.disabled = true;
+    const errorElement = form.querySelector(errorSelector);
+    if (errorElement) {
+      errorElement.textContent = "Image upload is unavailable. Reload the page to try again.";
+      errorElement.hidden = false;
+    }
+    return;
+  }
   document.addEventListener("change", async ({ target }) => {
-    if (!(target instanceof HTMLInputElement) || !target.matches("[data-js-image-preview]")) {
+    if (!(target instanceof HTMLInputElement) || !target.matches(pickerSelector)) {
       return;
     }
     const preview = target.form?.querySelector("[data-js-image-preview-output]");
     const image = preview?.querySelector("img");
-    const errorElement = target.form?.querySelector('[role="alert"]');
+    const errorElement = target.form?.querySelector(errorSelector);
     if (!preview || !image || !errorElement)
       return;
     preview.hidden = true;

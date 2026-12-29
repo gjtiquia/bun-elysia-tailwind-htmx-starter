@@ -13,13 +13,19 @@ export async function submitAsync<T>(
     if (root.ariaBusy === "true") return null;
     const alert = root.querySelector<HTMLElement>('[role="alert"]')!;
     const buttons = root.querySelectorAll<HTMLButtonElement>("button:enabled");
+    // A nested form can finish its own request and re-enable buttons during an account action.
+    const pendingForms = root.querySelectorAll<HTMLFormElement>(
+        'form[aria-busy="true"]:not([inert])',
+    );
     alert.textContent = "";
     root.ariaBusy = "true";
     for (const button of buttons) button.disabled = true;
+    for (const form of pendingForms) form.inert = true;
 
     const { data: response, error } = await tryCatchAsync(action);
     root.ariaBusy = "false";
     for (const button of buttons) button.disabled = false;
+    for (const form of pendingForms) form.inert = false;
 
     if (error) {
         alert.textContent = "Check your connection and try again.";

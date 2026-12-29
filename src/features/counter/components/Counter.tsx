@@ -13,6 +13,7 @@ export async function Counter({ db }: { db: Database }) {
                     data-hx-post="/fragments/counter/increment"
                     data-hx-target="#counter-count"
                     data-hx-swap="outerHTML"
+                    {...{ "data-hx-status:5xx": "swap:innerHTML" }}
                 >
                     Click me
                 </button>

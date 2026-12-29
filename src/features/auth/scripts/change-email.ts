@@ -18,15 +18,16 @@ export function initChangeEmail() {
     let step: "start" | "current" | "new" = "start";
     form.onsubmit = async (event) => {
         event.preventDefault();
+        if (form.ariaBusy === "true") return;
         const newEmail = newEmailInput.value.trim();
         const otp = codeInput.value;
-        if (step === "start") {
-            if (newEmail.toLowerCase() === currentEmail.toLowerCase()) {
-                form.querySelector('[role="alert"]')!.textContent =
-                    "Enter a different address.";
-                return;
-            }
+        if (newEmail.toLowerCase() === currentEmail.toLowerCase()) {
+            form.querySelector('[role="alert"]')!.textContent =
+                "Enter a different address.";
+            return;
+        }
 
+        if (step === "start") {
             const sendResult = await submitAsync(
                 form,
                 () =>
@@ -39,7 +40,6 @@ export function initChangeEmail() {
             if (!sendResult) return;
 
             step = "current";
-            newEmailInput.value = newEmail;
             label.hidden = false;
             label.textContent = "Current email code";
             codeInput.hidden = false;
@@ -53,6 +53,7 @@ export function initChangeEmail() {
         }
 
         if (step === "current") {
+            newEmailInput.readOnly = true;
             const requestResult = await submitAsync(
                 form,
                 () => authClient.emailOtp.requestEmailChange({ newEmail, otp }),
@@ -60,13 +61,13 @@ export function initChangeEmail() {
                 "Could not send the new code. Start over to verify your current address again.",
             );
             if (!requestResult) {
+                newEmailInput.readOnly = false;
                 codeInput.select();
                 return;
             }
 
             step = "new";
             newEmailInput.value = newEmail;
-            newEmailInput.readOnly = true;
             label.textContent = "New email code";
             help.textContent =
                 "Check your new inbox. If the address is already in use, no code will arrive.";

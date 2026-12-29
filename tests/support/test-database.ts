@@ -21,7 +21,12 @@ function buildTemplate() {
         const { stdout, stderr, exitCode } = Bun.spawnSync(
             ["bun", "run", "db:push"],
             {
-                env: { ...process.env, DB_FILE_NAME: filename },
+                env: {
+                    ...process.env,
+                    DB_FILE_NAME: filename,
+                    // Do not let dotenv redirect db:push to the development database.
+                    DOTENV_CONFIG_OVERRIDE: "",
+                },
             },
         );
         if (exitCode !== 0) {

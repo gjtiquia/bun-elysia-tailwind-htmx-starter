@@ -1,7 +1,8 @@
-import { dirname, resolve } from "node:path";
+import { existsSync, lstatSync, realpathSync } from "node:fs";
+import { basename, dirname, resolve } from "node:path";
 import { requiredEnv } from "../../src/lib/env";
 import { logger } from "../../src/lib/logger";
-import { tryCatchAsync } from "../../src/lib/try-catch";
+import { tryCatchAsync, tryCatchSync } from "../../src/lib/try-catch";
 import { createBackupStorage } from "../../storage.config";
 import { isBackupFilename, verifySnapshot } from "../db-backup/snapshot";
 import { createTemporarySnapshot } from "../db-backup/temporary-snapshot";
@@ -41,6 +42,11 @@ async function restoreAsync(): Promise<Error | null> {
     if (tempError) return tempError;
     using snapshot = data;
 
+    if (output && process.env.DB_FILE_NAME) {
+        const pathError = checkOutputPath(targetPath, process.env.DB_FILE_NAME);
+        if (pathError) return pathError;
+    }
+
     const { error: downloadError } = await tryCatchAsync(() =>
         Bun.write(snapshot.path, source),
     );
@@ -65,4 +71,34 @@ async function restoreAsync(): Promise<Error | null> {
         canReplaceExisting: !output,
     });
     return restoreError;
+}
+
+function checkOutputPath(
+    outputPath: string,
+    databasePath: string,
+): Error | null {
+    // The file may not exist yet. Compare parent directories to catch aliases like /var and /private/var.
+    if (!existsSync(dirname(databasePath))) return null;
+    const { data, error } = tryCatchSync(() => ({
+        database: lstatSync(databasePath, { throwIfNoEntry: false }),
+        databaseDirectory: realpathSync(dirname(databasePath)),
+        outputDirectory: realpathSync(dirname(outputPath)),
+    }));
+    if (error) return error;
+
+    if (data.database?.isSymbolicLink() && !existsSync(databasePath))
+        return new Error(
+            "Resolve the broken DB_FILE_NAME symlink before restoring.",
+        );
+
+    if (
+        data.databaseDirectory === data.outputDirectory &&
+        basename(databasePath).normalize().toLowerCase() ===
+            basename(outputPath).normalize().toLowerCase()
+    )
+        return new Error(
+            "Choose a different --output file or omit --output to confirm a database restore.",
+        );
+
+    return null;
 }

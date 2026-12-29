@@ -10,6 +10,7 @@ import {
     type TSESTree,
 } from "@typescript-eslint/utils";
 import { findEnclosingFunction } from "../enclosing-function";
+import { isDeclaredHttpHandler } from "../routes/http-methods";
 
 export const noErrorResponse: TSESLint.RuleModule<"exposed"> = {
     meta: {
@@ -26,7 +27,11 @@ export const noErrorResponse: TSESLint.RuleModule<"exposed"> = {
 
         function checkBody(body: TSESTree.Node | null | undefined) {
             if (!body) return;
-            if (body.type === AST_NODE_TYPES.ChainExpression) {
+            if (
+                body.type === AST_NODE_TYPES.ChainExpression ||
+                ASTUtils.isTypeAssertion(body) ||
+                body.type === AST_NODE_TYPES.TSSatisfiesExpression
+            ) {
                 checkBody(body.expression);
                 return;
             }
@@ -58,6 +63,20 @@ export const noErrorResponse: TSESLint.RuleModule<"exposed"> = {
             }
         }
 
+        function checkReturnedBody(body: TSESTree.Expression | null) {
+            if (!body) return;
+            const handler = findEnclosingFunction(body);
+            if (!handler) return;
+
+            const parent = handler.parent;
+            const isErrorHook =
+                parent.type === AST_NODE_TYPES.CallExpression &&
+                parent.callee.type === AST_NODE_TYPES.MemberExpression &&
+                ASTUtils.getPropertyName(parent.callee) === "onError";
+
+            if (isDeclaredHttpHandler(handler) || isErrorHook) checkBody(body);
+        }
+
         return {
             'NewExpression[callee.name="Response"]'(
                 node: TSESTree.NewExpression,
@@ -78,21 +97,11 @@ export const noErrorResponse: TSESLint.RuleModule<"exposed"> = {
                 checkBody(node.expression);
             },
             ReturnStatement(node) {
-                const handler = findEnclosingFunction(node);
-                if (!handler) return;
-
-                const isHandler =
-                    handler.type === AST_NODE_TYPES.FunctionDeclaration &&
-                    /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/.test(
-                        handler.id?.name ?? "",
-                    );
-                const parent = handler.parent;
-                const isErrorHook =
-                    parent.type === AST_NODE_TYPES.CallExpression &&
-                    parent.callee.type === AST_NODE_TYPES.MemberExpression &&
-                    ASTUtils.getPropertyName(parent.callee) === "onError";
-
-                if (isHandler || isErrorHook) checkBody(node.argument);
+                checkReturnedBody(node.argument);
+            },
+            ArrowFunctionExpression(node) {
+                if (node.body.type !== AST_NODE_TYPES.BlockStatement)
+                    checkReturnedBody(node.body);
             },
         };
     },

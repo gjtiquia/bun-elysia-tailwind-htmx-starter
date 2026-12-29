@@ -8,10 +8,25 @@ test("increments persist and Fetch JSON recovers from network, HTTP and JSON err
     await expect(page).toHaveURL("/counter");
     const countElement = page.locator("#counter-count");
     const initialCount = Number(await countElement.innerText());
-    for (const step of [1, 2]) {
-        await page.getByRole("button", { name: "Click me" }).click();
-        await expect(countElement).toHaveText(String(initialCount + step));
-    }
+    const increment = page.getByRole("button", { name: "Click me" });
+    await increment.click();
+    await expect(countElement).toHaveText(String(initialCount + 1));
+
+    await page.route(
+        "**/fragments/counter/increment",
+        (route) =>
+            route.fulfill({
+                status: 500,
+                contentType: "text/plain",
+                body: "Internal Server Error",
+            }),
+        { times: 1 },
+    );
+    await increment.click();
+    await expect(countElement).toHaveText("Internal Server Error");
+    await increment.click();
+    await expect(countElement).toHaveText(String(initialCount + 2));
+    await expect(increment).toBeVisible();
 
     const fetchButton = page.getByRole("button", { name: "Fetch JSON" });
     await page.route(

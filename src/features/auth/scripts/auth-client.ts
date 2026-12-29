@@ -1,13 +1,19 @@
 import { createAuthClient } from "better-auth/client";
 import { emailOTPClient } from "better-auth/client/plugins";
 
-// A second tab can change the cookie while this page still shows the previous account.
-const sessionId =
-    document.querySelector<HTMLElement>("[data-js-account]")?.dataset.sessionId;
+// Another tab can replace the login or update the user this page displays.
+const account = document.querySelector<HTMLElement>("[data-js-account]");
+const sessionId = account?.dataset.sessionId;
+const userUpdatedAt = account?.dataset.userUpdatedAt;
 
 export const authClient = createAuthClient({
     fetchOptions: {
-        headers: sessionId ? { "x-account-session": sessionId } : {},
+        headers: {
+            ...(sessionId && { "x-account-session": sessionId }),
+            ...(userUpdatedAt && {
+                "x-account-user-updated-at": userUpdatedAt,
+            }),
+        },
     },
     plugins: [emailOTPClient()],
 });

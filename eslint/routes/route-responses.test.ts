@@ -79,6 +79,29 @@ test.each(["src/routes/account.ts", "src/routes/fragments/account.ts"])(
     },
 );
 
+test.each([
+    "export const GET = () => ({ count: 1 });",
+    "export const GET = (() => ({ count: 1 } as const)) satisfies () => object;",
+    "export const GET = () => { return [1]; };",
+    "export const GET = function render() { return { count: 1 }; };",
+])("reject page data from %s", async (handler) => {
+    const messages = await lintSourceAsync("src/routes/count.tsx", handler);
+    expect(messages).toMatchObject([
+        { ruleId: "starter/route-responses", messageId: "data" },
+    ]);
+});
+
+test("allow page markup from an arrow and data from its helper", async () => {
+    const messages = await lintSourceAsync(
+        "src/routes/count.tsx",
+        `
+        const props = () => ({ count: 1 });
+        export const GET = () => <Count {...props()} />;
+    `,
+    );
+    expect(messages).toEqual([]);
+});
+
 test("allow data, plain text, files and redirects from APIs", async () => {
     const messages = await lintSourceAsync(
         "src/routes/api/account.tsx",

@@ -46,6 +46,41 @@ test("the preview follows selection, replacement and clearing", async ({
     await expect(upload).toBeHidden();
 });
 
+test("a missing HTMX script blocks upload and reload restores it", async ({
+    page,
+}) => {
+    await page.route(
+        /\/public\/htmx\.min\.js(?:\?|$)/,
+        (route) => route.abort(),
+        {
+            times: 1,
+        },
+    );
+    await page.goto("/images");
+
+    const picker = page.getByLabel(/PNG, JPEG/);
+    const upload = page.getByRole("button", { name: "Upload" });
+    const alert = page.getByRole("alert");
+    await expect(alert).toHaveText(/reload/i);
+    await expect(picker).toBeDisabled();
+    await expect(upload).toBeHidden();
+    const blocked = await picker.evaluate((input) => {
+        const form = input.closest("form")!;
+        let prevented = false;
+        form.addEventListener("submit", (event) => {
+            prevented = event.defaultPrevented;
+        });
+        form.requestSubmit();
+        return prevented;
+    });
+    expect(blocked).toBe(true);
+
+    await page.reload();
+    await expect(alert).toBeHidden();
+    await picker.setInputFiles("tests/fixtures/pixel.png");
+    await expect(upload).toBeEnabled();
+});
+
 test("retrying an upload prepends one image without replacing earlier items", async ({
     page,
 }) => {
@@ -86,8 +121,25 @@ test("retrying an upload prepends one image without replacing earlier items", as
     const image = { name: "holiday & <friends>.png", mimeType: "image/png" };
     await picker.setInputFiles({ ...image, buffer: bytes });
     await expect(preview).toBeVisible();
-    await upload.click();
+    const uploadResponse = Promise.withResolvers<void>();
+    let uploadRequests = 0;
+    await page.route("**/fragments/images/upload", async (route) => {
+        uploadRequests++;
+        await uploadResponse.promise;
+        await route.continue();
+    });
+
+    try {
+        await upload.dblclick();
+        await expect(picker).toBeDisabled();
+        await expect(upload).toBeDisabled();
+    } finally {
+        uploadResponse.resolve();
+    }
+
     await expect(items).toHaveCount(initialImageCount + 2);
+    expect(uploadRequests).toBe(1);
+    await expect(picker).toBeEnabled();
     await expect(picker).toHaveValue("");
     await expect(preview).toBeHidden();
     await expect(upload).toBeHidden();

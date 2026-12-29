@@ -3,6 +3,7 @@
 Compare options for a specific project question before committing to one. Link the sources and say which constraints matter.
 A comparison needn't become a permanent requirement.
 
+- [Navigation prefetching](navigation-prefetching.md): when should a link start loading before the click?
 - [Sign-in and local email](authentication-options.md): which account lifecycle fits, and where should we substitute local services?
 
 Keep general concepts in [references](../references/README.md), results of running code in

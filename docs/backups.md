@@ -36,7 +36,8 @@ bun run db:restore <filename> --output data/prod-copy.sqlite
 DB_FILE_NAME=data/prod-copy.sqlite bun run db:studio
 ```
 
-`--output` creates a new file and refuses to overwrite an existing one. Your configured database is untouched.
+`--output` requires a new file. Choose a name distinct from the configured database, not just different capitalization.
+Resolve a broken database symlink first. To restore the configured database, omit `--output` and confirm the restore.
 Look for known rows. Studio can edit the copy. Close it and remove the private copy when finished.
 
 To reproduce a bug, use matching code and `DB_FILE_NAME=data/prod-copy.sqlite APP_STORAGE=local EMAIL_DELIVERY=local bun run dev`

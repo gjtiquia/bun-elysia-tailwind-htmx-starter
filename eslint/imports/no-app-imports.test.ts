@@ -21,7 +21,7 @@ test.each(["index.ts", "index.test.ts", "tests/example.ts"])(
             const config = import("${root}/storage.config");
             require("${root}/scripts/new-command");
             `,
-            ["src/lib/env/index.ts", "storage.config.ts"],
+            ["src/lib/env/index.ts"],
         );
         expect(messages.map(({ line }) => line)).toEqual([
             7, 8, 9, 10, 11, 12, 13,

@@ -24,6 +24,7 @@ export async function GET(auth: Auth, request: Request) {
         <AccountPage
             email={session.user.email}
             sessionId={session.session.id}
+            userUpdatedAt={session.user.updatedAt.toISOString()}
         />
     );
     return new Response(String(page), { headers });

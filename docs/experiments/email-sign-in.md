@@ -33,6 +33,8 @@ These observations apply to the pinned releases. See [options](../research/authe
 - Switching accounts in a second tab changed the cookie but left the first tab showing the old account.
   Its delete button could then delete the new account. The client sends the displayed session ID, not a token.
   [The mount](../../src/routes/api/auth/_router.ts) checks it against the cookie and returns 409 so a stale tab reloads.
+  Changing email in another tab keeps the session ID. A stale form could ask for a code that was never sent.
+  The client also sends the displayed user's update timestamp so the same check can catch that case.
   This is a consistency check, not an alternative way to authenticate.
 
 Repeat with `bun test tests/http/account.test.ts` and `bun run test:browser`.

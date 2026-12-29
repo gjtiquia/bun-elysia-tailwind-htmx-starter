@@ -1,6 +1,12 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
-import { copyFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
+import {
+    copyFileSync,
+    existsSync,
+    mkdirSync,
+    readdirSync,
+    symlinkSync,
+} from "node:fs";
 import { join } from "node:path";
 import { createBackupProject } from "../../tests/support/backup-project";
 
@@ -96,6 +102,33 @@ test("reject a readable database that fails SQLite integrity_check", async () =>
     const result = await runAsync(["db:restore", name], confirm);
     expect(result.code).toBe(1);
     expect(result.stderr).toContain("integrity check");
+    expect(existsSync(dbFilename)).toBe(false);
+});
+
+test("--output cannot create the configured database without confirmation", async () => {
+    const { dbFilename, backups, runAsync } = createBackupProject();
+    mkdirSync(backups, { recursive: true });
+    writeScore(join(backups, name), 1);
+
+    const result = await runAsync([
+        "db:restore",
+        name,
+        "--output",
+        "./example.sqlite",
+    ]);
+    expect(result.code).toBe(1);
+    expect(existsSync(dbFilename)).toBe(false);
+});
+
+test("a missing symlink target must not become the active database via --output", async () => {
+    const { cwd, dbFilename, backups, runAsync } = createBackupProject();
+    mkdirSync(backups, { recursive: true });
+    writeScore(join(backups, name), 1);
+
+    const target = join(cwd, "missing.sqlite");
+    symlinkSync(target, dbFilename);
+    const result = await runAsync(["db:restore", name, "--output", target]);
+    expect(result.code).toBe(1);
     expect(existsSync(dbFilename)).toBe(false);
 });
 

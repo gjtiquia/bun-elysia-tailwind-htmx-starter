@@ -8,7 +8,10 @@ import { noDiscardedResult } from "./eslint/errors/no-discarded-result.rule";
 import { noErrorResponse } from "./eslint/errors/no-error-response.rule";
 import { noNestedResult } from "./eslint/errors/no-nested-result.rule";
 import { noRawCatch } from "./eslint/errors/no-raw-catch.config";
-import { browserImportsConfig } from "./eslint/imports/browser-imports.config";
+import {
+    browserImportPatterns,
+    dynamicBrowserImports,
+} from "./eslint/imports/browser-imports.config";
 import { infrastructureImportsConfig } from "./eslint/imports/infrastructure-imports.config";
 import { noAppImports } from "./eslint/imports/no-app-imports.rule";
 import { productionImportsConfig } from "./eslint/imports/production-imports.config";
@@ -114,7 +117,21 @@ const config: Config = [
     routerImportsConfig,
     { ...schemaTablesConfig, ignores: [...tests, "src/db/schema.ts"] },
     // Browser code already has a stricter restriction on all runtime Drizzle imports.
-    { ...browserImportsConfig, ignores: tests },
+    {
+        files: ["src/**/scripts/**/*.{ts,tsx,mts,cts}"],
+        ignores: tests,
+        rules: {
+            "@typescript-eslint/no-restricted-imports": [
+                "error",
+                { patterns: browserImportPatterns },
+            ],
+            "no-restricted-syntax": [
+                "error",
+                ...restrictedSyntax,
+                ...dynamicBrowserImports,
+            ],
+        },
+    },
     { ...infrastructureImportsConfig, ignores: tests },
 ];
 

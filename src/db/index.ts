@@ -32,7 +32,12 @@ async function validateDatabaseAsync(dbFilename: string): Promise<Error | null> 
     // Keep Drizzle's human-readable output so startup failures show the same diagnostics as bun run db:validate.
     const { data, error } = await tryCatchAsync(() =>
         Bun.$`bun run db:validate`
-            .env({ ...process.env, DB_FILE_NAME: dbFilename })
+            .env({
+                ...process.env,
+                DB_FILE_NAME: dbFilename,
+                // An empty string disables dotenv override; "false" is truthy.
+                DOTENV_CONFIG_OVERRIDE: "",
+            })
             .nothrow().quiet(),
     );
     if (error) return error;
