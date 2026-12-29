@@ -74,6 +74,19 @@ See [why](experiments/browser-navigation.md#deployment-and-watcher-checks).
 Open `/prefetch` to [compare static HTML, a live count and server-rendered pages](research/navigation-prefetching.md).
 Don't prefetch the entire navigation: [even a no-store response can be used at click time](experiments/browser-navigation.md).
 
+## Image uploads
+
+On `/images`, choose a large photo. Compare the preview, dimensions and bytes before clicking Upload.
+Every selection goes through [processImageAsync](../src/features/images/scripts/process-image.ts).
+Tune `maxEdgePx` and `quality` there. The browser keeps files within the dimensions byte-for-byte, including metadata.
+Larger images become stills. The server stores the file you preview, not a second copy of the original.
+If your app needs originals, animation or metadata removal, decide that before accepting uploads.
+
+The [form](../src/features/images/components/ImageUploadForm.tsx) needs JavaScript and HTMX.
+Processing and uploading have separate indicators. A failed resize never falls back to uploading the source.
+A client can bypass the form entirely, so keep [server validation](../src/features/images/image-format.ts).
+[Why native Canvas?](experiments/image-processing.md)
+
 ## Storage
 
 [Local storage](../src/lib/bun-storage/local.ts) creates `data/files/` on the first upload.

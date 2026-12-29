@@ -2315,9 +2315,23 @@ async function fetchCountJsonAsync() {
 
 // src/features/images/supported-images.ts
 var imageFormats = [
-  { format: "png", extension: "png" },
-  { format: "jpeg", extension: "jpg" },
-  { format: "webp", extension: "webp" }
+  {
+    format: "png",
+    extension: "png",
+    matchesHeader: (header) => header.startsWith(`PNG\r
+\x1A
+`)
+  },
+  {
+    format: "jpeg",
+    extension: "jpg",
+    matchesHeader: (header) => header.startsWith("ÿØÿ")
+  },
+  {
+    format: "webp",
+    extension: "webp",
+    matchesHeader: (header) => header.startsWith("RIFF") && header.slice(8, 12) === "WEBP"
+  }
 ];
 var imageFormatLabel = "PNG, JPEG or WebP";
 var invalidImageMessage = `Choose a valid ${imageFormatLabel}.`;
@@ -2326,56 +2340,165 @@ function findImageFormatForFilename(filename) {
   return imageFormats.find(({ format, extension }) => suffix === extension || suffix === format);
 }
 
+// src/features/images/scripts/process-image.ts
+var maxEdgePx = 1920;
+var quality = 0.85;
+async function processImageAsync(file) {
+  const fileFormat = findImageFormatForFilename(file.name);
+  if (!fileFormat)
+    return { data: null, error: invalidImageMessage };
+  const { data: image, error: decodeError } = await tryCatchAsync(async () => {
+    const bytes = await file.slice(0, 12).arrayBuffer();
+    const header = String.fromCharCode(...new Uint8Array(bytes));
+    if (!fileFormat.matchesHeader(header))
+      return null;
+    return decodeImageAsync(file);
+  });
+  if (decodeError || !image) {
+    return { data: null, error: invalidImageMessage };
+  }
+  const width = image.naturalWidth;
+  const height = image.naturalHeight;
+  const original = { width, height, format: fileFormat.format };
+  const longestEdgePx = Math.max(width, height);
+  if (longestEdgePx <= maxEdgePx) {
+    return {
+      data: { original, preview: image, upload: file },
+      error: null
+    };
+  }
+  const scale = maxEdgePx / longestEdgePx;
+  const { data, error } = await tryCatchAsync(async () => {
+    const canvas = new OffscreenCanvas(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)));
+    const context = canvas.getContext("2d");
+    if (!context)
+      return null;
+    context.imageSmoothingQuality = "high";
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const type = `image/${fileFormat.format}`;
+    const blob = await canvas.convertToBlob({ type, quality });
+    const name = blob.type === type ? file.name : file.name.replace(/\.[^.]+$/, ".png");
+    const upload = new File([blob], name, { type: blob.type });
+    const preview = await decodeImageAsync(upload);
+    return { original, preview, upload };
+  });
+  if (error || !data) {
+    return {
+      data: null,
+      error: "Could not resize this image. Try a smaller one."
+    };
+  }
+  return { data, error: null };
+}
+async function decodeImageAsync(file) {
+  const image = new Image;
+  const url = URL.createObjectURL(file);
+  try {
+    image.src = url;
+    await image.decode();
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+  return image;
+}
+
 // src/features/images/scripts/image-preview.ts
-var pickerSelector = "[data-js-image-preview]";
-var errorSelector = '[role="alert"]';
+var formSelector = "form[data-js-image-preview]";
 function initImagePreview() {
+  const form = document.querySelector(formSelector);
+  if (!form)
+    return;
   if (!("htmx" in window)) {
-    const picker = document.querySelector(pickerSelector);
-    const form = picker?.form;
-    if (!picker || !form)
-      return;
+    form.querySelector('[role="status"]').textContent = "";
+    const error = form.querySelector('[role="alert"]');
+    error.textContent = "Image upload is unavailable. Reload the page to try again.";
+    error.hidden = false;
     form.addEventListener("submit", (event) => event.preventDefault());
-    picker.disabled = true;
-    const errorElement = form.querySelector(errorSelector);
-    if (errorElement) {
-      errorElement.textContent = "Image upload is unavailable. Reload the page to try again.";
-      errorElement.hidden = false;
-    }
     return;
   }
-  document.addEventListener("change", async ({ target }) => {
-    if (!(target instanceof HTMLInputElement) || !target.matches(pickerSelector)) {
-      return;
+  initUploadForm(form);
+  document.addEventListener("htmx:after:init", ({ target }) => {
+    if (target instanceof HTMLFormElement && target.matches(formSelector)) {
+      initUploadForm(target);
     }
-    const preview = target.form?.querySelector("[data-js-image-preview-output]");
-    const image = preview?.querySelector("img");
-    const errorElement = target.form?.querySelector(errorSelector);
-    if (!preview || !image || !errorElement)
-      return;
+  });
+}
+function initUploadForm(form) {
+  const picker = form.querySelector('input[type="file"]');
+  if (!picker.disabled)
+    return;
+  const error = form.querySelector('[role="alert"]');
+  const status = form.querySelector('[role="status"]');
+  const preview = form.querySelector("[data-js-image-preview-output]");
+  const picture = preview.querySelector("[data-js-picture]");
+  const originalInfo = preview.querySelector("[data-js-original]");
+  const processedInfo = preview.querySelector("[data-js-processed]");
+  let selectionId = 0;
+  let upload;
+  picker.disabled = false;
+  status.textContent = "";
+  form.addEventListener("formdata", ({ formData }) => {
+    if (upload)
+      formData.set("image", upload);
+  });
+  form.addEventListener("htmx:config:request", (event) => {
+    if (!upload)
+      return event.preventDefault();
+    error.hidden = true;
+  });
+  form.addEventListener("htmx:error", () => {
+    error.textContent = "Could not confirm the upload. Reload to check the gallery before trying again.";
+    error.hidden = false;
+  });
+  picker.addEventListener("change", async () => {
+    const currentSelectionId = ++selectionId;
+    upload = undefined;
     preview.hidden = true;
-    image.removeAttribute("src");
-    errorElement.hidden = true;
-    const file = target.files?.[0];
+    picture.replaceChildren();
+    error.hidden = true;
+    status.textContent = "";
+    const file = picker.files?.[0];
     if (!file)
       return;
-    errorElement.textContent = invalidImageMessage;
-    if (!findImageFormatForFilename(file.name)) {
-      errorElement.hidden = false;
+    status.textContent = "Processing image…";
+    const { data, error: processingError } = await processImageAsync(file);
+    if (selectionId !== currentSelectionId)
+      return;
+    status.textContent = "";
+    if (!data) {
+      picker.value = "";
+      error.textContent = processingError;
+      error.hidden = false;
       return;
     }
-    const url = URL.createObjectURL(file);
-    image.src = url;
-    const { error } = await tryCatchAsync(() => image.decode());
-    URL.revokeObjectURL(url);
-    if (image.src !== url)
-      return;
-    if (error) {
-      errorElement.hidden = false;
-      return;
-    }
+    const { original, preview: image } = data;
+    upload = data.upload;
+    image.alt = "Selected image preview";
+    picture.replaceChildren(image);
+    const format = upload === file ? original.format : upload.type.slice("image/".length);
+    originalInfo.textContent = describeImage(original.width, original.height, file.size, original.format);
+    processedInfo.textContent = describeImage(image.naturalWidth, image.naturalHeight, upload.size, format);
+    status.textContent = upload === file ? "No resize needed. Original file and metadata will be uploaded." : `${describeChange(file.size, upload.size)} Only the resized still image will be uploaded.`;
     preview.hidden = false;
   });
+}
+function describeImage(width, height, sizeBytes, format) {
+  return `${width} × ${height} · ${formatSize(sizeBytes)} · ${format.toUpperCase()}`;
+}
+function formatSize(sizeBytes) {
+  if (sizeBytes < 1000)
+    return `${sizeBytes} B`;
+  if (sizeBytes < 1e6)
+    return `${(sizeBytes / 1000).toFixed(1)} kB`;
+  return `${(sizeBytes / 1e6).toFixed(2)} MB`;
+}
+function describeChange(originalBytes, processedBytes) {
+  const change = Math.round(100 * (processedBytes / originalBytes - 1));
+  if (change === -100)
+    return "Over 99% smaller.";
+  if (change === 0)
+    return "About the same size.";
+  return `${Math.abs(change)}% ${change < 0 ? "smaller" : "larger"}.`;
 }
 
 // src/features/prefetch/scripts/prefetch.ts

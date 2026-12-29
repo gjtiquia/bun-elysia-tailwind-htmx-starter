@@ -10,6 +10,8 @@
       "Courier New", monospace;
     --spacing: 0.25rem;
     --container-sm: 24rem;
+    --text-sm: 0.875rem;
+    --text-sm--line-height: calc(1.25 / 0.875);
     --font-weight-bold: 700;
     --default-font-family: var(--font-sans);
     --default-mono-font-family: var(--font-mono);
@@ -182,9 +184,6 @@
   .max-h-40 {
     max-height: calc(var(--spacing) * 40);
   }
-  .max-h-56 {
-    max-height: calc(var(--spacing) * 56);
-  }
   .w-full {
     width: 100%;
   }
@@ -193,6 +192,9 @@
   }
   .max-w-sm {
     max-width: var(--container-sm);
+  }
+  .resize {
+    resize: both;
   }
   .flex-col {
     flex-direction: column;
@@ -239,8 +241,18 @@
   .py-1 {
     padding-block: var(--spacing);
   }
+  .py-2 {
+    padding-block: calc(var(--spacing) * 2);
+  }
   .pt-4 {
     padding-top: calc(var(--spacing) * 4);
+  }
+  .pl-2 {
+    padding-left: calc(var(--spacing) * 2);
+  }
+  .text-sm {
+    font-size: var(--text-sm);
+    line-height: var(--tw-leading, var(--text-sm--line-height));
   }
   .font-bold {
     --tw-font-weight: var(--font-weight-bold);
@@ -264,6 +276,12 @@
   }
   .file\:py-1::file-selector-button {
     padding-block: var(--spacing);
+  }
+  .empty\:hidden:empty {
+    display: none;
+  }
+  .\[\&_img\]\:max-h-56 img {
+    max-height: calc(var(--spacing) * 56);
   }
 }
 @property --tw-space-y-reverse {

@@ -20,7 +20,8 @@ Missing or blank required settings throw. For database and server failures, log 
 - Start with native HTML, then declare HTMX requests on the relevant controls. Use `fetch` when a script needs JSON.
 - Keep server TSX and Tailwind in feature `components/`, browser behavior in `scripts/` with matching `data-js-*` hooks.
   Wire scripts in [the browser entry](../src/pages/scripts/index.ts). Initialize only when the page has the relevant hook.
-  For replaceable forms, [image preview](../src/features/images/scripts/image-preview.ts) listens outside the swap target.
+  [Image preview](../src/features/images/scripts/image-preview.ts) initializes each replacement form on `htmx:after:init`.
+  The file picker has no name. Only the [processed file](README.md#image-uploads) enters the request via `formdata`.
 - Load data at the smallest independently rendered component.
   [Gallery](../src/features/images/components/Gallery.tsx) loads the list.
   The [upload form](../src/features/images/components/ImageUploadForm.tsx) replaces itself, including on errors.

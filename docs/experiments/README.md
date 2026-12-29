@@ -2,6 +2,7 @@
 
 Read these before repeating a comparison. They record what we tried, not requirements for every project.
 
+- [Image processing](image-processing.md): what did resizing before upload save, and when did it cost more?
 - [Browser navigation](browser-navigation.md): when did hover, repeat visits and Back save requests or show old data?
 - [Development ports](development-ports.md): how do concurrent checkouts keep their URLs and sessions separate?
 - [Route boundaries](route-boundaries.md): which misplaced handlers and schema splits can lint catch?

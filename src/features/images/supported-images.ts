@@ -1,8 +1,22 @@
 // Client filenames may use aliases. Stored keys always use the canonical extension.
 export const imageFormats = [
-    { format: "png", extension: "png" },
-    { format: "jpeg", extension: "jpg" },
-    { format: "webp", extension: "webp" },
+    {
+        format: "png",
+        extension: "png",
+        matchesHeader: (header: string) =>
+            header.startsWith("\x89PNG\r\n\x1a\n"),
+    },
+    {
+        format: "jpeg",
+        extension: "jpg",
+        matchesHeader: (header: string) => header.startsWith("\xff\xd8\xff"),
+    },
+    {
+        format: "webp",
+        extension: "webp",
+        matchesHeader: (header: string) =>
+            header.startsWith("RIFF") && header.slice(8, 12) === "WEBP",
+    },
 ] as const;
 
 export const imageFormatLabel = "PNG, JPEG or WebP";
