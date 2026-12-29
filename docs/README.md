@@ -71,7 +71,7 @@ By default the server uses the Git revision, or a startup timestamp without a co
 Restart after a production rebuild. In development the two watched outputs bypass the static file cache.
 See [why](experiments/browser-navigation.md#deployment-and-watcher-checks).
 
-For a page that can tolerate stale HTML, try [caching one page](research/navigation-prefetching.md).
+Open `/prefetch` to [compare static HTML, a live count and server-rendered pages](research/navigation-prefetching.md).
 Don't prefetch the entire navigation: [even a no-store response can be used at click time](experiments/browser-navigation.md).
 
 ## Storage

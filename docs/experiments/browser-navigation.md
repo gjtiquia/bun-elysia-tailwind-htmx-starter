@@ -63,6 +63,44 @@ We counted requests outside the router and SELECT calls at the libSQL client. No
   `pageshow` from inside the document. These observations aren't a privacy guarantee.
 - With JavaScript off, ordinary links still rendered the server count. No hint was required.
 
+## When does the data arrive?
+
+We compared direct SSR, a prefetched SSR snapshot and a prefetched page with a separate HTMX read on load.
+The disposable variants used the real counter, one uploaded image and a test login. Only synthetic accounts were used.
+For each engine and delay above, we used a fresh context, warm shared assets and distinct destination URLs.
+We inserted the link hint one simulated delay plus 170 ms before clicking, then repeated the visit without a hint.
+This tests a completed prefetch, not how often users hover long enough.
+
+At 150 ms per request, milliseconds from click to the first animation frame with the page / with the count:
+
+| Counter variant         | Chromium  | Firefox   | WebKit    |
+| ----------------------- | --------- | --------- | --------- |
+| Direct SSR              | 161 / 161 | 164 / 164 | 159 / 159 |
+| Prefetched SSR snapshot | 22 / 22   | 10 / 10   | 157 / 157 |
+| Shell plus HTMX         | 19 / 179  | 11 / 178  | 161 / 325 |
+
+One observation per cell, not a speed guarantee. We checked the DOM, not pixels on screen.
+The snapshot was fast because it moved the database read before the click.
+A repeat visit skipped the read entirely, even though the count could have changed.
+The shell took two requests instead of one on first visit (755 vs 682 uncompressed body bytes in this fixture).
+A repeat visit fetched only the fragment. Both shell visits read SQLite once, after navigation.
+The shell demonstrates how to show navigation early, not how to speed up a query.
+
+The gallery shell delayed the first loaded image to 334 / 328 / 484 ms vs 318 / 323 / 326 ms with direct SSR.
+The account shell delayed the signed-in result to 179 / 178 / 325 ms vs 160 / 163 / 160 ms.
+Keep those reads in the page request. Prefetching the full account snapshot would have run two SELECTs before a click
+in Chromium and Firefox and risked reusing personal data.
+
+In the [working example](../research/navigation-prefetching.md), hovering over Counter caused zero database reads.
+Changing the count before clicking showed the new value. Back was different:
+Chromium restored an earlier count, missed an upload and even displayed the previous email after remote revocation.
+The [restore handler](../../src/features/prefetch/scripts/refresh-on-restore.ts) hides stale content and reloads
+these read-only pages on a persisted restore. Don't copy a whole-page reload onto a form with unsaved edits.
+We repeated Back after increment, upload, logout, account switch and revocation in all three engines.
+The new pages showed the updated data and session status. A missing script can still leave an old status on Back,
+so the example doesn't include email or other identifying data. It asks Better Auth not to refresh the session.
+A two-day-old session kept its expiry and sent no new cookie. Better Auth can still clean up an expired session.
+
 ## Deployment and watcher checks
 
 With a warm production page, another navigation fetched none of the three shared assets.

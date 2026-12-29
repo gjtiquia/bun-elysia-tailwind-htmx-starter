@@ -2378,9 +2378,52 @@ function initImagePreview() {
   });
 }
 
+// src/features/prefetch/scripts/prefetch.ts
+var hoverDelayMs = 80;
+function initPrefetch() {
+  const hintedUrls = new Set;
+  const links = document.querySelectorAll("a[data-js-prefetch]");
+  for (const link of links) {
+    let timer;
+    link.addEventListener("pointerenter", (event) => {
+      if (event.pointerType !== "mouse" || event.buttons)
+        return;
+      timer = window.setTimeout(() => prefetch(link), hoverDelayMs);
+    });
+    link.addEventListener("pointerleave", () => clearTimeout(timer));
+    link.addEventListener("pointerdown", () => clearTimeout(timer));
+  }
+  function prefetch(link) {
+    if (link.origin !== location.origin || hintedUrls.has(link.href))
+      return;
+    const hint = document.createElement("link");
+    hint.rel = "prefetch";
+    hint.href = link.href;
+    document.head.append(hint);
+    hintedUrls.add(link.href);
+  }
+}
+
+// src/features/prefetch/scripts/refresh-on-restore.ts
+function initRefreshOnRestore() {
+  const page = document.querySelector("[data-js-refresh-on-restore]");
+  if (!page)
+    return;
+  window.addEventListener("pagehide", (event) => {
+    if (event.persisted)
+      page.style.visibility = "hidden";
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted)
+      location.reload();
+  });
+}
+
 // src/pages/scripts/index.ts
 initFetchCount();
 initImagePreview();
 initSignIn();
 initChangeEmail();
+initPrefetch();
+initRefreshOnRestore();
 await initAccountAsync();

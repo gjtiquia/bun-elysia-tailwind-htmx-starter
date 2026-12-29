@@ -146,6 +146,13 @@ Start with the feature folder and follow its imports. The examples are ordinary 
 - Remove the browser initializer from [the entry](../src/pages/scripts/index.ts), then the feature and its HTTP and browser tests.
   Check fixtures and links in active docs. Keep the entry even when empty. The [home test](../tests/browser/home.browser.ts)
   checks the generated assets and local navigation without naming any examples.
+- The [Prefetch example](research/navigation-prefetching.md) depends on Counter, Images and Account, never the reverse.
+  When removing one, delete its matching page, route, registration and tests under Prefetch too.
+  Edit the ordered list in `PrefetchNavigation.tsx` once for both menus.
+  Counter also owns the demo's count fragment and the hover instructions on Static.
+  To retire all of Prefetch, remove the three `prefetch/` folders under features, pages and routes,
+  `src/routes/fragments/prefetch/`, both browser initializers, the main link, registrations and prefetch tests.
+  The browser sign-in helper still serves the Account tests.
 - Check table consumers with `bun run inspect counterTable` or `bun run inspect imagesTable`.
   The [database cookbook](../src/db/db.test.ts) owns its own table. Storage doesn't need the gallery.
   Keep `test:s3` with storage. Its [download check](../tests/browser/storage.browser.ts) doesn't need the gallery.

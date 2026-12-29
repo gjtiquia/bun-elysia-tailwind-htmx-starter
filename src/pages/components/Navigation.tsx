@@ -2,7 +2,7 @@ import { Html } from "@elysia/html";
 
 export function Navigation() {
     return (
-        <nav class="flex flex-wrap gap-4 px-4 pt-4">
+        <nav aria-label="Main" class="flex flex-wrap gap-4 px-4 pt-4">
             <a class="underline" href="/">
                 Home
             </a>
@@ -14,6 +14,9 @@ export function Navigation() {
             </a>
             <a class="underline" href="/account">
                 Account
+            </a>
+            <a class="underline" href="/prefetch">
+                Prefetch
             </a>
         </nav>
     );

@@ -1,0 +1,29 @@
+import { Html } from "@elysia/html";
+import type { Auth } from "../../features/auth/service";
+import { tryCatchAsync } from "../../lib/try-catch";
+import { logger } from "../../lib/logger";
+import { AccountPage } from "../../pages/prefetch/AccountPage";
+
+export async function GET(auth: Auth, request: Request) {
+    const { data: session, error } = await tryCatchAsync(() =>
+        auth.api.getSession({
+            headers: request.headers,
+            query: { disableRefresh: true },
+        }),
+    );
+    if (error) {
+        logger.error("Could not read session");
+        return new Response("Account unavailable", {
+            status: 503,
+            headers: { "cache-control": "no-store" },
+        });
+    }
+
+    const page = <AccountPage isSignedIn={!!session} />;
+    return new Response(String(page), {
+        headers: {
+            "content-type": "text/html; charset=utf-8",
+            "cache-control": "no-store",
+        },
+    });
+}
