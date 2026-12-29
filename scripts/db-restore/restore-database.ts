@@ -10,48 +10,51 @@ import {
 import { createTemporarySnapshot } from "../db-backup/temporary-snapshot";
 
 export async function restoreDatabaseAsync(
-    snapshot: string,
-    target: string,
-    options: { replace: boolean },
+    snapshotPath: string,
+    targetPath: string,
+    options: { canReplaceExisting: boolean },
 ): Promise<Error | null> {
-    if (!existsSync(target)) {
+    if (!existsSync(targetPath)) {
         const hasSidecar = ["-wal", "-shm", "-journal"].some((suffix) =>
-            existsSync(target + suffix),
+            existsSync(targetPath + suffix),
         );
         if (hasSidecar)
             return new Error(
-                `Found SQLite sidecars without a database at ${target}`,
+                `Found SQLite sidecars without a database at ${targetPath}`,
             );
 
-        const { error } = tryCatchSync(() => linkSync(snapshot, target));
+        const { error } = tryCatchSync(() =>
+            linkSync(snapshotPath, targetPath),
+        );
         return error;
     }
 
-    if (!options.replace) return new Error(`Output already exists: ${target}`);
-    if (!lstatSync(target).isFile())
-        return new Error(`Expected a regular file: ${target}`);
+    if (!options.canReplaceExisting)
+        return new Error(`Output already exists: ${targetPath}`);
+    if (!lstatSync(targetPath).isFile())
+        return new Error(`Expected a regular file: ${targetPath}`);
 
     // Recovery must also work with read-only S3 credentials. Keep this copy locally.
-    const previous = join("data", "before-restore", createBackupFilename());
+    const previousPath = join("data", "before-restore", createBackupFilename());
     const { data, error: tempError } = createTemporarySnapshot(
-        dirname(previous),
+        dirname(previousPath),
     );
     if (tempError) return tempError;
     using copy = data;
-    const preserveError = await createSnapshotAsync(target, copy.path, {
+    const preserveError = await createSnapshotAsync(targetPath, copy.path, {
         requireExclusive: true,
     });
     if (preserveError) return preserveError;
     const { error: saveError } = tryCatchSync(() =>
-        linkSync(copy.path, previous),
+        linkSync(copy.path, previousPath),
     );
     if (saveError) return saveError;
-    logger.log("Previous database saved locally:", previous);
+    logger.log("Previous database saved locally:", previousPath);
 
     // Let SQLite replace the contents transactionally, including any WAL state.
     const { error } = await tryCatchAsync(async () => {
-        using source = new DatabaseSync(snapshot, { readOnly: true });
-        await backup(source, target);
+        using source = new DatabaseSync(snapshotPath, { readOnly: true });
+        await backup(source, targetPath);
     });
     return error;
 }

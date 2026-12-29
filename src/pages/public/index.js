@@ -2046,7 +2046,7 @@ function toError(error) {
 }
 
 // src/features/auth/scripts/submit.ts
-async function submitAsync(root, action, failure, unavailable = "Service unavailable. Please try again.") {
+async function submitAsync(root, action, failureMessage, unavailableMessage = "Service unavailable. Please try again.") {
   if (root.ariaBusy === "true")
     return null;
   const alert = root.querySelector('[role="alert"]');
@@ -2055,7 +2055,7 @@ async function submitAsync(root, action, failure, unavailable = "Service unavail
   root.ariaBusy = "true";
   for (const button of buttons)
     button.disabled = true;
-  const { data, error } = await tryCatchAsync(action);
+  const { data: response, error } = await tryCatchAsync(action);
   root.ariaBusy = "false";
   for (const button of buttons)
     button.disabled = false;
@@ -2063,8 +2063,8 @@ async function submitAsync(root, action, failure, unavailable = "Service unavail
     alert.textContent = "Check your connection and try again.";
     return null;
   }
-  if (data.error) {
-    const { status, code } = data.error;
+  if (response.error) {
+    const { status, code } = response.error;
     if (code === "SESSION_CHANGED") {
       location.reload();
       return null;
@@ -2076,12 +2076,12 @@ async function submitAsync(root, action, failure, unavailable = "Service unavail
     else if (status === 401 || code === "SESSION_EXPIRED" || code === "SESSION_NOT_FRESH")
       alert.textContent = "Sign out and sign in again to continue.";
     else if (status >= 500)
-      alert.textContent = unavailable;
+      alert.textContent = unavailableMessage;
     else
-      alert.textContent = failure;
+      alert.textContent = failureMessage;
     return null;
   }
-  return data.data;
+  return response.data;
 }
 
 // src/features/auth/scripts/account.ts
@@ -2091,13 +2091,13 @@ async function initAccountAsync() {
     return;
   root.querySelector("#sign-out").onclick = () => signOutAsync(root);
   root.querySelector("#sign-out-all").onclick = async () => {
-    const revoked = await submitAsync(root, () => authClient.revokeSessions(), "Could not sign out everywhere.");
-    if (revoked)
+    const revokeResult = await submitAsync(root, () => authClient.revokeSessions(), "Could not sign out everywhere.");
+    if (revokeResult)
       location.replace("/sign-in");
   };
   root.querySelector("#sign-out-others").onclick = async () => {
-    const revoked = await submitAsync(root, () => authClient.revokeOtherSessions(), "Could not sign out other sessions.");
-    if (!revoked)
+    const revokeResult = await submitAsync(root, () => authClient.revokeOtherSessions(), "Could not sign out other sessions.");
+    if (!revokeResult)
       return;
     for (const row of root.querySelectorAll("#sessions li:has(button)"))
       row.remove();
@@ -2105,15 +2105,15 @@ async function initAccountAsync() {
   root.querySelector("#delete-account").onclick = async () => {
     if (!confirm("Permanently delete your account and sign out everywhere? This cannot be undone."))
       return;
-    const deleted = await submitAsync(root, () => authClient.deleteUser({}), "Could not delete account. Sign in again and retry.");
-    if (deleted)
+    const deleteResult = await submitAsync(root, () => authClient.deleteUser({}), "Could not delete account. Sign in again and retry.");
+    if (deleteResult)
       location.replace("/sign-in");
   };
   await loadSessionsAsync(root);
 }
 async function signOutAsync(root) {
-  const signedOut = await submitAsync(root, () => authClient.signOut(), "Could not sign out. Please try again.");
-  if (signedOut)
+  const signOutResult = await submitAsync(root, () => authClient.signOut(), "Could not sign out. Please try again.");
+  if (signOutResult)
     location.replace("/sign-in");
 }
 async function loadSessionsAsync(root) {
@@ -2124,20 +2124,20 @@ async function loadSessionsAsync(root) {
   for (const session of sessions) {
     const row = document.createElement("li");
     row.className = "flex flex-col items-start gap-1 wrap-anywhere";
-    const started = new Date(session.createdAt).toLocaleString();
-    const current = session.id === root.dataset.sessionId;
+    const startTimeLabel = new Date(session.createdAt).toLocaleString();
+    const isCurrentSession = session.id === root.dataset.sessionId;
     const details = document.createElement("details");
     const summary = document.createElement("summary");
-    summary.textContent = current ? `Current session · ${started}` : `Signed in · ${started}`;
+    summary.textContent = isCurrentSession ? `Current session · ${startTimeLabel}` : `Signed in · ${startTimeLabel}`;
     details.append(summary, session.userAgent || "Unknown browser");
     row.append(details);
-    if (!current) {
+    if (!isCurrentSession) {
       const button = document.createElement("button");
       button.className = "border px-2 py-1";
       button.textContent = "Sign out this session";
       button.onclick = async () => {
-        const revoked = await submitAsync(root, () => authClient.revokeSession({ token: session.token }), "Could not sign out this session.");
-        if (revoked)
+        const revokeResult = await submitAsync(root, () => authClient.revokeSession({ token: session.token }), "Could not sign out this session.");
+        if (revokeResult)
           row.remove();
       };
       row.append(button);
@@ -2151,59 +2151,59 @@ function initChangeEmail() {
   const form = document.querySelector("[data-js-change-email]");
   if (!form)
     return;
-  const address = form.querySelector("#new-email");
-  const code = form.querySelector("#email-code");
+  const newEmailInput = form.querySelector("#new-email");
+  const codeInput = form.querySelector("#email-code");
   const label = form.querySelector("#code-label");
   const help = form.querySelector("#change-help");
   const button = form.querySelector("button");
   button.disabled = false;
-  const email = document.querySelector("#current-email").textContent;
+  const currentEmail = document.querySelector("#current-email").textContent;
   let step = "start";
   form.onsubmit = async (event) => {
     event.preventDefault();
-    const newEmail = address.value.trim();
-    const otp = code.value;
+    const newEmail = newEmailInput.value.trim();
+    const otp = codeInput.value;
     if (step === "start") {
-      if (newEmail.toLowerCase() === email.toLowerCase()) {
+      if (newEmail.toLowerCase() === currentEmail.toLowerCase()) {
         form.querySelector('[role="alert"]').textContent = "Enter a different address.";
         return;
       }
-      const sent = await submitAsync(form, () => authClient.emailOtp.sendVerificationOtp({
-        email,
+      const sendResult = await submitAsync(form, () => authClient.emailOtp.sendVerificationOtp({
+        email: currentEmail,
         type: "email-verification"
       }), "Could not send a verification code. Please try again.");
-      if (!sent)
+      if (!sendResult)
         return;
       step = "current";
-      address.value = newEmail;
+      newEmailInput.value = newEmail;
       label.hidden = false;
       label.textContent = "Current email code";
-      code.hidden = false;
-      code.disabled = false;
+      codeInput.hidden = false;
+      codeInput.disabled = false;
       form.querySelector("#restart").hidden = false;
       help.textContent = "Check your current inbox. Codes expire after 5 minutes.";
       button.textContent = "Send code to new email";
-      code.focus();
+      codeInput.focus();
       return;
     }
     if (step === "current") {
-      const sent = await submitAsync(form, () => authClient.emailOtp.requestEmailChange({ newEmail, otp }), "Check the code or start over to request another.", "Could not send the new code. Start over to verify your current address again.");
-      if (!sent) {
-        code.select();
+      const requestResult = await submitAsync(form, () => authClient.emailOtp.requestEmailChange({ newEmail, otp }), "Check the code or start over to request another.", "Could not send the new code. Start over to verify your current address again.");
+      if (!requestResult) {
+        codeInput.select();
         return;
       }
       step = "new";
-      address.value = newEmail;
-      address.readOnly = true;
+      newEmailInput.value = newEmail;
+      newEmailInput.readOnly = true;
       label.textContent = "New email code";
       help.textContent = "Check your new inbox. If the address is already in use, no code will arrive.";
       button.textContent = "Confirm email change";
-      code.value = "";
-      code.focus();
+      codeInput.value = "";
+      codeInput.focus();
       return;
     }
-    const changed = await submitAsync(form, () => authClient.emailOtp.changeEmail({ newEmail, otp }), "Could not change email. Check the code or start over with a different address.");
-    if (changed)
+    const changeResult = await submitAsync(form, () => authClient.emailOtp.changeEmail({ newEmail, otp }), "Could not change email. Check the code or start over with a different address.");
+    if (changeResult)
       location.reload();
   };
 }
@@ -2215,37 +2215,37 @@ function initSignIn() {
     return;
   const emailForm = root.querySelector("#email-form");
   const codeForm = root.querySelector("#code-form");
-  const address = root.querySelector("#email");
-  const code = root.querySelector("#otp");
-  const resend = root.querySelector("#resend");
+  const emailInput = root.querySelector("#email");
+  const codeInput = root.querySelector("#otp");
+  const resendButton = root.querySelector("#resend");
   emailForm.querySelector("button").disabled = false;
   let email = "";
   emailForm.onsubmit = async (event) => {
     event.preventDefault();
-    const to = address.value;
-    const sent = await sendCodeAsync(root, to);
-    if (!sent)
+    const to = emailInput.value;
+    const sendResult = await sendCodeAsync(root, to);
+    if (!sendResult)
       return;
     email = to;
     root.querySelector("#recipient").textContent = email;
     emailForm.hidden = true;
     codeForm.hidden = false;
-    code.focus();
+    codeInput.focus();
   };
-  resend.onclick = async () => {
-    const sent = await sendCodeAsync(root, email);
-    if (!sent)
+  resendButton.onclick = async () => {
+    const sendResult = await sendCodeAsync(root, email);
+    if (!sendResult)
       return;
-    code.value = "";
-    code.focus();
+    codeInput.value = "";
+    codeInput.focus();
   };
   codeForm.onsubmit = async (event) => {
     event.preventDefault();
-    const otp = code.value;
-    const signedIn = await submitAsync(root, () => authClient.signIn.emailOtp({ email, otp }), "Invalid or expired code. Try again or request a new code.");
-    if (!signedIn) {
-      code.value = "";
-      code.focus();
+    const otp = codeInput.value;
+    const signInResult = await submitAsync(root, () => authClient.signIn.emailOtp({ email, otp }), "Invalid or expired code. Try again or request a new code.");
+    if (!signInResult) {
+      codeInput.value = "";
+      codeInput.focus();
       return;
     }
     location.replace("/account");
@@ -2265,12 +2265,12 @@ function initFetchCount() {
   button.addEventListener("click", async () => {
     button.disabled = true;
     output.textContent = "Fetching JSON…";
-    const { data, error } = await fetchCountAsync();
+    const { data, error } = await fetchCountJsonAsync();
     output.textContent = error ? "Could not fetch the count." : data;
     button.disabled = false;
   });
 }
-async function fetchCountAsync() {
+async function fetchCountJsonAsync() {
   const { data: response, error } = await tryCatchAsync(() => fetch("/api/count", { cache: "no-store" }));
   if (error)
     return { data: null, error };
@@ -2278,13 +2278,13 @@ async function fetchCountAsync() {
     const error = new Error(`Count request failed with HTTP ${response.status}.`);
     return { data: null, error };
   }
-  const { data: count, error: parseError } = await tryCatchAsync(async () => {
+  const { data: countJson, error: parseError } = await tryCatchAsync(async () => {
     const body = await response.json();
     return JSON.stringify(body);
   });
   if (parseError)
     return { data: null, error: parseError };
-  return { data: count, error: null };
+  return { data: countJson, error: null };
 }
 
 // src/features/images/supported-images.ts

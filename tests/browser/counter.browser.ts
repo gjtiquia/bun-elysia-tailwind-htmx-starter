@@ -6,11 +6,11 @@ test("increments persist and Fetch JSON recovers from network, HTTP and JSON err
     await page.goto("/");
     await page.getByRole("link", { name: "Counter" }).click();
     await expect(page).toHaveURL("/counter");
-    const count = page.locator("#counter-count");
-    const start = Number(await count.innerText());
+    const countElement = page.locator("#counter-count");
+    const initialCount = Number(await countElement.innerText());
     for (const step of [1, 2]) {
         await page.getByRole("button", { name: "Click me" }).click();
-        await expect(count).toHaveText(String(start + step));
+        await expect(countElement).toHaveText(String(initialCount + step));
     }
 
     const fetchButton = page.getByRole("button", { name: "Fetch JSON" });
@@ -43,10 +43,12 @@ test("increments persist and Fetch JSON recovers from network, HTTP and JSON err
 
     await fetchButton.click();
     await expect(
-        page.getByText(JSON.stringify({ count: start + 2 }), { exact: true }),
+        page.getByText(JSON.stringify({ count: initialCount + 2 }), {
+            exact: true,
+        }),
     ).toBeVisible();
     await expect(fetchButton).toBeEnabled();
 
     await page.reload();
-    await expect(count).toHaveText(String(start + 2));
+    await expect(countElement).toHaveText(String(initialCount + 2));
 });

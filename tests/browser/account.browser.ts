@@ -10,7 +10,7 @@ test("sign in with the emailed code and sign out", async ({
     request,
 }) => {
     const email = `alice-${crypto.randomUUID()}@example.test`;
-    const mailbox = process.env.TEST_MAILBOX;
+    const mailboxUrl = process.env.TEST_MAILBOX;
     await page.goto("/");
     await page.getByRole("link", { name: "Account" }).click();
     await expect(page).toHaveURL(/\/sign-in$/);
@@ -24,7 +24,9 @@ test("sign in with the emailed code and sign out", async ({
     await expect(page).toHaveURL("/sign-in");
     expect(await heading.evaluate((element) => element.isConnected)).toBe(true);
 
-    const outbox = await request.get(`${mailbox}/__admin/outbox?to=${email}`);
+    const outbox = await request.get(
+        `${mailboxUrl}/__admin/outbox?to=${email}`,
+    );
     const { messages } = await outbox.json();
     expect(messages).toHaveLength(1);
     const otp = messages[0].text.match(/\b\d{6}\b/)[0];
@@ -114,31 +116,31 @@ test("verify both inboxes, then cancel or confirm account deletion on mobile", a
     request,
 }) => {
     await page.setViewportSize({ width: 320, height: 680 });
-    const current = `mobile-${crypto.randomUUID()}@example.test`;
-    const next = `changed-${crypto.randomUUID()}@example.test`;
-    await signInAsync(page, request, current);
+    const currentEmail = `mobile-${crypto.randomUUID()}@example.test`;
+    const newEmail = `changed-${crypto.randomUUID()}@example.test`;
+    await signInAsync(page, request, currentEmail);
     await expect(
         page.getByText("Current session", { exact: false }),
     ).toBeVisible();
     const user = (
         await (await page.request.get("/api/auth/get-session")).json()
     ).user;
-    await page.getByLabel("New email address").fill(next);
+    await page.getByLabel("New email address").fill(newEmail);
     await page
         .getByRole("button", { name: "Send code to current email" })
         .click();
-    const first = page.getByLabel("Current email code");
-    await expect(first).toBeVisible();
-    await first.fill(await readCodeAsync(request, current));
+    const currentCodeInput = page.getByLabel("Current email code");
+    await expect(currentCodeInput).toBeVisible();
+    await currentCodeInput.fill(await readCodeAsync(request, currentEmail));
     await page.getByRole("button", { name: "Send code to new email" }).click();
-    const second = page.getByLabel("New email code");
-    await expect(second).toBeVisible();
-    await second.fill(await readCodeAsync(request, next));
+    const newCodeInput = page.getByLabel("New email code");
+    await expect(newCodeInput).toBeVisible();
+    await newCodeInput.fill(await readCodeAsync(request, newEmail));
     await page.getByRole("button", { name: "Confirm email change" }).click();
-    await expect(page.getByText(`Signed in as: ${next}`)).toBeVisible();
+    await expect(page.getByText(`Signed in as: ${newEmail}`)).toBeVisible();
     expect(
         (await (await page.request.get("/api/auth/get-session")).json()).user,
-    ).toMatchObject({ email: next, id: user.id });
+    ).toMatchObject({ email: newEmail, id: user.id });
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(320);
@@ -150,7 +152,7 @@ test("verify both inboxes, then cancel or confirm account deletion on mobile", a
     page.once("dialog", (dialog) => dialog.accept());
     await remove.click();
     await expect(page).toHaveURL("/sign-in");
-    await signInAsync(page, request, next);
+    await signInAsync(page, request, newEmail);
     expect(
         (await (await page.request.get("/api/auth/get-session")).json()).user
             .id,
@@ -176,7 +178,7 @@ test("session controls revoke other browsers without replacing the current row o
         const tabletRow = rows.filter({ hasText: "Tablet browser" });
         await tabletRow.locator("summary").click();
         await expect(tabletRow).toContainText("Tablet browser");
-        const current = await rows
+        const currentRow = await rows
             .filter({ hasText: "Current session" })
             .evaluateHandle((element) => element);
         const edit = page.getByLabel("New email address");
@@ -191,9 +193,9 @@ test("session controls revoke other browsers without replacing the current row o
             .getByRole("button", { name: "Sign out other sessions" })
             .click();
         await expect(rows).toHaveCount(1);
-        expect(await current.evaluate((element) => element.isConnected)).toBe(
-            true,
-        );
+        expect(
+            await currentRow.evaluate((element) => element.isConnected),
+        ).toBe(true);
         await expect(edit).toHaveValue("unsaved@example.test");
         await phone.reload();
         await expect(phone).toHaveURL("/sign-in");
@@ -225,14 +227,14 @@ test("a stale account tab cannot delete a different user's account", async ({
     await other.goto("/account");
     await other.getByRole("button", { name: "Sign out", exact: true }).click();
     await expect(other).toHaveURL("/sign-in");
-    const next = `next-${crypto.randomUUID()}@example.test`;
-    await signInAsync(other, request, next);
+    const otherEmail = `next-${crypto.randomUUID()}@example.test`;
+    await signInAsync(other, request, otherEmail);
 
     page.once("dialog", (dialog) => dialog.accept());
     const result = page.waitForResponse("**/api/auth/delete-user");
     await page.getByRole("button", { name: "Delete account" }).click();
     expect((await result).status()).toBe(409);
-    await expect(page.getByText(`Signed in as: ${next}`)).toBeVisible();
+    await expect(page.getByText(`Signed in as: ${otherEmail}`)).toBeVisible();
     await other.reload();
     await expect(other).toHaveURL("/account");
 });
@@ -241,8 +243,8 @@ test("email change distinguishes an invalid address from a consumed verification
     page,
     request,
 }) => {
-    const current = `current-${crypto.randomUUID()}@example.test`;
-    await signInAsync(page, request, current);
+    const currentEmail = `current-${crypto.randomUUID()}@example.test`;
+    await signInAsync(page, request, currentEmail);
     const address = page.getByLabel("New email address");
     await address.fill("invalid@example");
     await page
@@ -250,7 +252,7 @@ test("email change distinguishes an invalid address from a consumed verification
         .click();
     const code = page.getByLabel("Current email code");
     await expect(code).toBeVisible();
-    await code.fill(await readCodeAsync(request, current));
+    await code.fill(await readCodeAsync(request, currentEmail));
     const send = page.getByRole("button", { name: "Send code to new email" });
     await send.click();
     const alert = page.locator("form").getByRole("alert");

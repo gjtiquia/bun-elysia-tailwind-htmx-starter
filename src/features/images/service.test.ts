@@ -42,16 +42,16 @@ test("a storage failure preserves the cause and skips the metadata insert", asyn
 test("a failed write never deletes the destination", async () => {
     const db = await setupAsync();
     const destination = Bun.file(createTestDirectory());
-    let deleted = false;
+    let wasDeleteCalled = false;
     destination.delete = async () => {
-        deleted = true;
+        wasDeleteCalled = true;
     };
 
     const storage = { file: () => ({ data: destination, error: null }) };
     const { data, error } = await uploadImageAsync(db, storage, file);
     expect(data).toBeNull();
     expect(error).toBeInstanceOf(Error);
-    expect(deleted).toBe(false);
+    expect(wasDeleteCalled).toBe(false);
     expect(await listImagesAsync(db)).toHaveLength(0);
 });
 

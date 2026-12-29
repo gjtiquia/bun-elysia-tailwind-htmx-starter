@@ -15,7 +15,7 @@
         "build:scripts": "bun build ./src/pages/scripts/index.ts --outdir ./src/pages/public/",
         "lint": "bun scripts/verify-typescript-sources/index.ts && bun scripts/verify-source-layout/index.ts && eslint src tests scripts eslint \"*.{ts,tsx,mts,cts}\"",
         "inspect": "bun scripts/inspect-consumers/index.ts",
-        "check": "bun run lint && bun test && bun run build && bun run test:tools",
+        "check": "bun run lint && bun test && bun run build && bun run test:tools && cat tests/REVIEW_CHECKLIST.md",
         "test:tools": "bun test --path-ignore-patterns=\"\" ./eslint ./scripts",
         "test:browser": "bun run build && playwright test",
         "test:s3": "BROWSER_TEST_S3=1 bun run test:browser",

@@ -58,11 +58,11 @@ test("retrying an upload prepends one image without replacing earlier items", as
     const upload = page.getByRole("button", { name: "Upload" });
     const preview = page.getByRole("img", { name: "Selected image preview" });
     const items = page.getByRole("listitem");
-    const start = await items.count();
+    const initialImageCount = await items.count();
 
     await picker.setInputFiles("tests/fixtures/wide.png");
     await upload.click();
-    await expect(items).toHaveCount(start + 1);
+    await expect(items).toHaveCount(initialImageCount + 1);
     await expect(items.first()).toContainText("wide.png");
     // Keep the actual node: a locator would also match a newly rendered copy.
     const original = await items.first().evaluateHandle((item) => item);
@@ -80,14 +80,14 @@ test("retrying an upload prepends one image without replacing earlier items", as
     await expect(page.getByRole("alert")).toBeVisible();
     await expect(page.getByRole("alert")).toHaveText(/\S/);
     await expect(upload).toBeHidden();
-    await expect(items).toHaveCount(start + 1);
+    await expect(items).toHaveCount(initialImageCount + 1);
     expect(await original.evaluate((item) => item.isConnected)).toBe(true);
 
     const image = { name: "holiday & <friends>.png", mimeType: "image/png" };
     await picker.setInputFiles({ ...image, buffer: bytes });
     await expect(preview).toBeVisible();
     await upload.click();
-    await expect(items).toHaveCount(start + 2);
+    await expect(items).toHaveCount(initialImageCount + 2);
     await expect(picker).toHaveValue("");
     await expect(preview).toBeHidden();
     await expect(upload).toBeHidden();
@@ -101,7 +101,7 @@ test("retrying an upload prepends one image without replacing earlier items", as
     expect(await original.evaluate((item) => item.isConnected)).toBe(true);
 
     await page.reload();
-    await expect(items).toHaveCount(start + 2);
+    await expect(items).toHaveCount(initialImageCount + 2);
     expect(await items.first().innerText()).toBe(uploadedMetadata);
     await expect(items.nth(1)).toContainText("wide.png");
 

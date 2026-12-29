@@ -30,7 +30,7 @@ const server = Bun.serve({
 const auth = createAuth(db, email, {
     origin: server.url.origin,
     secret: crypto.randomUUID(),
-    rateLimit: false,
+    isRateLimitEnabled: false,
 });
 const app = router(db, storage, auth, process.env.NODE_ENV);
 

@@ -20,7 +20,7 @@ export function createAuth(
     email: Email,
     config: ReturnType<typeof createAuthConfig>,
 ) {
-    const otp = emailOTP({
+    const otpPlugin = emailOTP({
         storeOTP: "encrypted",
         changeEmail: { enabled: true, verifyCurrentEmail: true },
         async sendVerificationOTP({ email: to, otp, type }, ctx) {
@@ -50,14 +50,14 @@ export function createAuth(
         advanced: { cookiePrefix: config.cookiePrefix },
         // Drizzle diagnostics in provider logs include session tokens.
         logger: { disabled: true },
-        rateLimit: { enabled: config.rateLimit },
+        rateLimit: { enabled: config.isRateLimitEnabled },
         user: { deleteUser: { enabled: true } },
-        plugins: [otp],
+        plugins: [otpPlugin],
         // The plugin includes password creation via reset. This app is passwordless.
         disabledPaths: [
-            otp.endpoints.requestPasswordResetEmailOTP.path,
-            otp.endpoints.forgetPasswordEmailOTP.path,
-            otp.endpoints.resetPasswordEmailOTP.path,
+            otpPlugin.endpoints.requestPasswordResetEmailOTP.path,
+            otpPlugin.endpoints.forgetPasswordEmailOTP.path,
+            otpPlugin.endpoints.resetPasswordEmailOTP.path,
             "/error", // Built-in HTML error page; APIs here don't serve documents.
         ],
     });

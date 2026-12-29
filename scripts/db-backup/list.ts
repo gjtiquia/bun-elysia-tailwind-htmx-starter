@@ -10,6 +10,10 @@ if (error) {
 }
 
 // Providers need not return newest first. Sort the UTC filenames across all pages.
-const latest = filenames.filter(isBackupFilename).sort().reverse().slice(0, 10);
-if (!latest.length) logger.log("No database backups found.");
-for (const filename of latest) console.log(filename);
+const latestFilenames = filenames
+    .filter(isBackupFilename)
+    .sort()
+    .reverse()
+    .slice(0, 10);
+if (!latestFilenames.length) logger.log("No database backups found.");
+for (const filename of latestFilenames) console.log(filename);

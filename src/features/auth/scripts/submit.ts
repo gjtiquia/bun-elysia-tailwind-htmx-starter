@@ -7,8 +7,8 @@ export async function submitAsync<T>(
         data: T;
         error: { status: number; code?: string } | null;
     }>,
-    failure: string,
-    unavailable = "Service unavailable. Please try again.",
+    failureMessage: string,
+    unavailableMessage = "Service unavailable. Please try again.",
 ) {
     if (root.ariaBusy === "true") return null;
     const alert = root.querySelector<HTMLElement>('[role="alert"]')!;
@@ -17,7 +17,7 @@ export async function submitAsync<T>(
     root.ariaBusy = "true";
     for (const button of buttons) button.disabled = true;
 
-    const { data, error } = await tryCatchAsync(action);
+    const { data: response, error } = await tryCatchAsync(action);
     root.ariaBusy = "false";
     for (const button of buttons) button.disabled = false;
 
@@ -26,8 +26,8 @@ export async function submitAsync<T>(
         return null;
     }
 
-    if (data.error) {
-        const { status, code } = data.error;
+    if (response.error) {
+        const { status, code } = response.error;
         if (code === "SESSION_CHANGED") {
             location.reload();
             return null;
@@ -43,10 +43,10 @@ export async function submitAsync<T>(
             code === "SESSION_NOT_FRESH"
         )
             alert.textContent = "Sign out and sign in again to continue.";
-        else if (status >= 500) alert.textContent = unavailable;
-        else alert.textContent = failure;
+        else if (status >= 500) alert.textContent = unavailableMessage;
+        else alert.textContent = failureMessage;
         return null;
     }
 
-    return data.data;
+    return response.data;
 }

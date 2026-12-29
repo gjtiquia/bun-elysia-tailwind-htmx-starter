@@ -7,8 +7,8 @@ import { createServer } from "emulates/notifications/server";
 import { getDevelopmentHosts } from "../../src/features/server/dev-hosts";
 import { tryCatchAsync } from "../../src/lib/try-catch";
 
-export async function startMailboxAsync(network: boolean) {
-    const { ipv4 } = getDevelopmentHosts(network);
+export async function startMailboxAsync(isNetworkMode: boolean) {
+    const { ipv4 } = getDevelopmentHosts(isNetworkMode);
     const host = "127.0.0.1";
     const fleet = await startFleet(
         {
@@ -25,18 +25,18 @@ export async function startMailboxAsync(network: boolean) {
         },
     );
     console.log("Local Resend:", fleet.manifest.services.resend.url);
-    const mailbox = new URL("/?view=email", fleet.manifest.dashboard);
+    const mailboxUrl = new URL("/?view=email", fleet.manifest.dashboard);
     for (const address of ipv4.addresses) {
-        mailbox.hostname = address;
-        console.log("Mailbox:", mailbox.href);
+        mailboxUrl.hostname = address;
+        console.log("Mailbox:", mailboxUrl.href);
     }
     return fleet;
 }
 
-async function startDashboardAsync(host: string, fleet: string) {
+async function startDashboardAsync(host: string, fleetUrl: string) {
     const options = {
         host,
-        fleet,
+        fleet: fleetUrl,
         title: "emulates",
         defaultTab: "notifications",
     } as const;

@@ -16,28 +16,31 @@ const program = ts.createProgram(config.fileNames, config.options);
 const declarations = collectConsumers(program);
 const search = process.argv[2] ?? "";
 const lines: string[] = [];
-for (const { name, file, local, consumers } of declarations) {
+for (const { name, file, isUsedLocally, consumersByFile } of declarations) {
     const label = file + "#" + name;
-    const production = [...consumers].filter(
+    const productionConsumers = [...consumersByFile].filter(
         ([, consumer]) => consumer.kind !== "test",
     );
     const owner = findFeatureName(file);
-    const crossing = production.some(([path]) => {
+    const crossesFeatures = productionConsumers.some(([path]) => {
         const consumer = findFeatureName(path);
         return owner && consumer && owner !== consumer;
     });
-    const singleConsumer =
-        production.length === 1 && /\/(lib|shared)\/|\/model\.ts$/.test(file);
+    const isSharedWithOneConsumer =
+        productionConsumers.length === 1 &&
+        /\/(lib|shared)\/|\/model\.ts$/.test(file);
 
     if (search && !label.includes(search)) continue;
-    if (!search && !crossing && !singleConsumer) continue;
+    if (!search && !crossesFeatures && !isSharedWithOneConsumer) continue;
 
-    const note = crossing ? " [between feature folders]" : "";
-    const heading = `${label} (production files: ${production.length})${note}`;
-    const details = [...consumers]
+    const note = crossesFeatures ? " [between feature folders]" : "";
+    const heading = `${label} (production files: ${productionConsumers.length})${note}`;
+    const details = [...consumersByFile]
         .sort()
-        .map(([path, { kind, uses }]) => `    ${kind} ${path} ×${uses}`);
-    if (local) details.unshift("    also used in its own file");
+        .map(
+            ([path, { kind, useCount }]) => `    ${kind} ${path} ×${useCount}`,
+        );
+    if (isUsedLocally) details.unshift("    also used in its own file");
     lines.push([heading, ...details].join("\n"));
 }
 

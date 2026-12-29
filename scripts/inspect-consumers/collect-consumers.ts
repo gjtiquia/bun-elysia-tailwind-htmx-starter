@@ -1,12 +1,12 @@
 import { relative, sep } from "node:path";
 import ts from "typescript";
 
-type Consumer = { kind: "value" | "type" | "test"; uses: number };
+type Consumer = { kind: "value" | "type" | "test"; useCount: number };
 type Declaration = {
     name: string;
     file: string;
-    local: boolean;
-    consumers: Map<string, Consumer>;
+    isUsedLocally: boolean;
+    consumersByFile: Map<string, Consumer>;
 };
 
 export function collectConsumers(program: ts.Program) {
@@ -34,8 +34,8 @@ export function collectConsumers(program: ts.Program) {
             declarations.set(target, {
                 name: target.name,
                 file,
-                local: false,
-                consumers: new Map(),
+                isUsedLocally: false,
+                consumersByFile: new Map(),
             });
         }
     }
@@ -49,7 +49,7 @@ export function collectConsumers(program: ts.Program) {
 
     return [...declarations.values()];
 
-    function visit(node: ts.Node, file: string, inType: boolean) {
+    function visit(node: ts.Node, file: string, isInType: boolean) {
         // Count uses at the consumer, not imports or forwarding through a barrel.
         if (
             ts.isImportDeclaration(node) ||
@@ -62,21 +62,21 @@ export function collectConsumers(program: ts.Program) {
             return;
         }
 
-        const typeOnly =
-            inType ||
+        const isTypeOnly =
+            isInType ||
             (ts.isExpressionWithTypeArguments(node)
                 ? ts.isPartOfTypeNode(node)
                 : ts.isTypeNode(node));
-        const named =
+        const isNameReference =
             ts.isIdentifier(node) && !ts.isJsxClosingElement(node.parent);
-        const indexed =
+        const isStringIndex =
             ts.isStringLiteral(node) &&
             ts.isElementAccessExpression(node.parent);
-        if (named || indexed) recordUse(node, file, typeOnly);
-        ts.forEachChild(node, (child) => visit(child, file, typeOnly));
+        if (isNameReference || isStringIndex) recordUse(node, file, isTypeOnly);
+        ts.forEachChild(node, (child) => visit(child, file, isTypeOnly));
     }
 
-    function recordUse(node: ts.Node, file: string, typeOnly: boolean) {
+    function recordUse(node: ts.Node, file: string, isTypeOnly: boolean) {
         const symbol = ts.isShorthandPropertyAssignment(node.parent)
             ? checker.getShorthandAssignmentValueSymbol(node.parent)
             : checker.getSymbolAtLocation(node);
@@ -88,20 +88,20 @@ export function collectConsumers(program: ts.Program) {
             const isDeclaration = symbol.declarations?.some(
                 (declaration) => declaration === node.parent,
             );
-            if (!isDeclaration) target.local = true;
+            if (!isDeclaration) target.isUsedLocally = true;
             return;
         }
 
-        const previous = target.consumers.get(file);
+        const previous = target.consumersByFile.get(file);
         let kind: Consumer["kind"] = "value";
         if (isTest(file)) {
             kind = "test";
-        } else if (typeOnly && previous?.kind !== "value") {
+        } else if (isTypeOnly && previous?.kind !== "value") {
             kind = "type";
         }
 
-        const uses = (previous?.uses ?? 0) + 1;
-        target.consumers.set(file, { kind, uses });
+        const useCount = (previous?.useCount ?? 0) + 1;
+        target.consumersByFile.set(file, { kind, useCount });
     }
 
     function resolveExportSymbol(symbol: ts.Symbol) {

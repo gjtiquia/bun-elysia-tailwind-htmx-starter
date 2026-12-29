@@ -16,6 +16,8 @@
 - For a changed workflow, new term or design decision, check [where to write](docs/README.md#where-to-write).
 
 Run `bun run check` (lint, fast tests, build and tooling fixtures).
+Before submitting, review all changes, including new files, against the [checklist](tests/REVIEW_CHECKLIST.md) it prints.
+Fix issues within scope, rerun affected checks and flag anything unresolved.
 Edit JS and CSS sources, not generated files in `src/pages/public/`. Include regenerated assets with their source changes.
 For UI changes, run `bun run test:browser` and try the interaction at relevant viewport sizes, including after a swap.
 For a single-item change, test that an unaffected row stays mounted.

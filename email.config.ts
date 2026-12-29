@@ -3,11 +3,11 @@ import { requiredEnv } from "./src/lib/env";
 import { logger } from "./src/lib/logger";
 
 export function createEmailService() {
-    const development = process.env.NODE_ENV === "development";
+    const isDevelopment = process.env.NODE_ENV === "development";
     const delivery =
-        process.env.EMAIL_DELIVERY ?? (development ? "local" : "resend");
+        process.env.EMAIL_DELIVERY ?? (isDevelopment ? "local" : "resend");
 
-    if (development && delivery === "local") {
+    if (isDevelopment && delivery === "local") {
         return createEmail(
             "re_local",
             "starter@example.test",
@@ -22,7 +22,7 @@ export function createEmailService() {
 
     const key = requiredEnv("RESEND_API_KEY");
     const from = requiredEnv("RESEND_FROM");
-    if (development) logger.warn("Real email enabled: sending via Resend");
+    if (isDevelopment) logger.warn("Real email enabled: sending via Resend");
     return createEmail(key, from, "https://api.resend.com");
 }
 

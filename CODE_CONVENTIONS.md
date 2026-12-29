@@ -29,6 +29,10 @@
 - functions describe actions, variables describe values: `const session = await getSessionAsync(auth, request)`
     - choose a verb that says what happens, like read, create, send or revoke
     - keep framework conventions like JSX components and HTTP handlers
+- hint at the kind of value to expect without spelling out the TypeScript type
+    - phrase booleans and predicates as yes/no questions: `isNetworkMode`, `hasSession`, `canUpload`, `shouldRetry`, `wasDeleted`
+    - distinguish a single item, collection, count and lookup: `user`, `users`, `userCount`, `usersById`
+    - include units when they matter: `timeoutMs`, `sizeBytes`. keep short names when context is clear
 - add "Async" suffix for async methods so we will not forget to await it
 - ternary operations are great when short, avoid when hurts readability
 - if statements if its too convoluted and long, consider splitting into different bools

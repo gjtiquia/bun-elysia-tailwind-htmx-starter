@@ -10,7 +10,7 @@ export function createAuthConfig(
     trustedOrigins?: string[];
     cookiePrefix?: string;
     secret: string;
-    rateLimit: boolean;
+    isRateLimitEnabled: boolean;
 } {
     if (process.env.NODE_ENV === "development") {
         const [origin] = origins;
@@ -21,7 +21,7 @@ export function createAuthConfig(
             // Cookies are shared across ports on the same host.
             cookiePrefix: `better-auth-${port}`,
             secret: loadDevelopmentSecret(),
-            rateLimit: false,
+            isRateLimitEnabled: false,
         };
     }
 
@@ -37,7 +37,7 @@ export function createAuthConfig(
             "BETTER_AUTH_URL must be an HTTPS origin, e.g. https://app.example.com",
         );
     }
-    return { origin: url.origin, secret, rateLimit: true };
+    return { origin: url.origin, secret, isRateLimitEnabled: true };
 }
 
 // One random key per checkout. Restarting the watcher shouldn't sign everyone out.

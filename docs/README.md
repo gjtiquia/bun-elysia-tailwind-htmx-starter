@@ -10,6 +10,7 @@ For reusable engineering concepts, see [references](references/README.md).
 ## Before review
 
 Use `bun test` while iterating. Run `bun run check` before review and the separate [browser tests](#test-storage) for UI.
+After the automated checks pass, use the printed [checklist](../tests/REVIEW_CHECKLIST.md) to review your changes.
 Run `bun run lint` for [TypeScript sources](../scripts/verify-typescript-sources/index.ts),
 [source layout](../scripts/verify-source-layout/index.ts) and [ESLint](../eslint.config.ts).
 Use TypeScript for root scripts, config and code under `src/`, `scripts/`, `eslint/` and `tests/`, including the tools themselves.

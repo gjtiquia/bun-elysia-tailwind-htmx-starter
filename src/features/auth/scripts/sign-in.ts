@@ -7,43 +7,43 @@ export function initSignIn() {
 
     const emailForm = root.querySelector<HTMLFormElement>("#email-form")!;
     const codeForm = root.querySelector<HTMLFormElement>("#code-form")!;
-    const address = root.querySelector<HTMLInputElement>("#email")!;
-    const code = root.querySelector<HTMLInputElement>("#otp")!;
-    const resend = root.querySelector<HTMLButtonElement>("#resend")!;
+    const emailInput = root.querySelector<HTMLInputElement>("#email")!;
+    const codeInput = root.querySelector<HTMLInputElement>("#otp")!;
+    const resendButton = root.querySelector<HTMLButtonElement>("#resend")!;
     emailForm.querySelector("button")!.disabled = false;
     let email = "";
 
     emailForm.onsubmit = async (event) => {
         event.preventDefault();
-        const to = address.value;
-        const sent = await sendCodeAsync(root, to);
-        if (!sent) return;
+        const to = emailInput.value;
+        const sendResult = await sendCodeAsync(root, to);
+        if (!sendResult) return;
 
         email = to;
         root.querySelector("#recipient")!.textContent = email;
         emailForm.hidden = true;
         codeForm.hidden = false;
-        code.focus();
+        codeInput.focus();
     };
 
-    resend.onclick = async () => {
-        const sent = await sendCodeAsync(root, email);
-        if (!sent) return;
-        code.value = "";
-        code.focus();
+    resendButton.onclick = async () => {
+        const sendResult = await sendCodeAsync(root, email);
+        if (!sendResult) return;
+        codeInput.value = "";
+        codeInput.focus();
     };
 
     codeForm.onsubmit = async (event) => {
         event.preventDefault();
-        const otp = code.value;
-        const signedIn = await submitAsync(
+        const otp = codeInput.value;
+        const signInResult = await submitAsync(
             root,
             () => authClient.signIn.emailOtp({ email, otp }),
             "Invalid or expired code. Try again or request a new code.",
         );
-        if (!signedIn) {
-            code.value = "";
-            code.focus();
+        if (!signInResult) {
+            codeInput.value = "";
+            codeInput.focus();
             return;
         }
         location.replace("/account");

@@ -21,7 +21,7 @@ if (
     process.exit(1);
 }
 
-const target = resolve(output ?? requiredEnv("DB_FILE_NAME"));
+const targetPath = resolve(output ?? requiredEnv("DB_FILE_NAME"));
 const storage = createBackupStorage();
 const error = await restoreAsync();
 if (error) {
@@ -29,13 +29,15 @@ if (error) {
     process.exit(1);
 }
 
-logger.log("Database restored:", target);
+logger.log("Database restored:", targetPath);
 
 async function restoreAsync(): Promise<Error | null> {
     const { data: source, error } = storage.file(filename);
     if (error) return error;
 
-    const { data, error: tempError } = createTemporarySnapshot(dirname(target));
+    const { data, error: tempError } = createTemporarySnapshot(
+        dirname(targetPath),
+    );
     if (tempError) return tempError;
     using snapshot = data;
 
@@ -44,23 +46,23 @@ async function restoreAsync(): Promise<Error | null> {
     );
     if (downloadError) return downloadError;
 
-    const invalid = verifySnapshot(snapshot.path);
-    if (invalid) return invalid;
+    const validationError = verifySnapshot(snapshot.path);
+    if (validationError) return validationError;
 
     if (!output) {
         logger.warn(
             "Stop the application and close all database clients before restoring.",
         );
         logger.warn(
-            `Restore ${filename} to ${target}? This replaces the database.`,
+            `Restore ${filename} to ${targetPath}? This replaces the database.`,
         );
         if (prompt('Type "restore" to continue:') !== "restore") {
             return new Error("Restore cancelled");
         }
     }
 
-    const restoreError = await restoreDatabaseAsync(snapshot.path, target, {
-        replace: !output,
+    const restoreError = await restoreDatabaseAsync(snapshot.path, targetPath, {
+        canReplaceExisting: !output,
     });
     return restoreError;
 }

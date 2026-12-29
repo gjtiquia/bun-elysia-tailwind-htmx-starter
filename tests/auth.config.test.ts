@@ -30,7 +30,7 @@ test("development generates a private, stable key per checkout", () => {
         origin: "http://localhost:3012",
         trustedOrigins: ["http://localhost:3012", "http://127.0.0.1:3012"],
         cookiePrefix: "better-auth-3012",
-        rateLimit: false,
+        isRateLimitEnabled: false,
     });
     expect(statSync(join(directory, "data/.auth-secret")).mode & 0o777).toBe(
         0o600,
@@ -82,7 +82,7 @@ test("production requires a secret and HTTPS origin and ignores development orig
     expect(configured.exitCode).toBe(0);
     expect(JSON.parse(configured.stdout.toString())).toEqual({
         origin: "https://example.test",
-        rateLimit: true,
+        isRateLimitEnabled: true,
         keyHash: expect.any(String),
     });
 });

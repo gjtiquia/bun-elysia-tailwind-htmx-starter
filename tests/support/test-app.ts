@@ -12,7 +12,7 @@ export async function createTestAppAsync(
         email: Email;
         origin?: string;
         trustedOrigins?: string[];
-        rateLimit?: boolean;
+        isRateLimitEnabled?: boolean;
     },
 ) {
     const db = await createTestDatabaseAsync(createTestDirectory());
@@ -26,7 +26,7 @@ export async function createTestAppAsync(
         origin: options?.origin ?? "http://localhost",
         secret: crypto.randomUUID(),
         trustedOrigins: options?.trustedOrigins,
-        rateLimit: options?.rateLimit ?? false,
+        isRateLimitEnabled: options?.isRateLimitEnabled ?? false,
     });
     return { app: router(db, storage, auth, environment), db, storage };
 }

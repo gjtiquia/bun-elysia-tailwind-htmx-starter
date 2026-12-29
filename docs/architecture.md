@@ -157,7 +157,7 @@ Start with the feature folder and follow its imports. The examples are ordinary 
   Remove account and auth config tests; unwind setup in [HTTP](../tests/support/test-app.ts) and
   [browser](../tests/browser/server.ts) fixtures. Without a test mailbox, print just `console.log("Ready:", server.url.origin)`.
   Keep Resend and the dev mailbox if another feature sends mail. Otherwise remove the mailbox, delivery settings and split
-  commands. Both dev modes can call [runWatchersAsync(network)](../scripts/dev/watchers.ts) without email.
+  commands. Both dev modes can call [runWatchersAsync(isNetworkMode)](../scripts/dev/watchers.ts) without email.
   Don't drop [account tables](../src/db/schema.ts) as part of removing the UI.
 - Run `bun run check` and `bun run test:browser`. Browser tests bypass the production schema check.
   Point `DB_FILE_NAME` at a fresh temporary file for both `bun run db:push` and `bun run dev`.

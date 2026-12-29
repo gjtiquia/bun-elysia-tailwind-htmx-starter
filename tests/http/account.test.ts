@@ -32,39 +32,44 @@ test("anonymous and signed-in pages redirect in opposite directions", async () =
 
 test("returning sign-in keeps the identity; revoke one, others or all", async () => {
     const { get, post, signInAsync } = await setupAsync();
-    const one = await signInAsync();
-    const two = await signInAsync();
-    const three = await signInAsync();
+    const firstCookie = await signInAsync();
+    const currentCookie = await signInAsync();
+    const thirdCookie = await signInAsync();
     const getSessionAsync = async (cookie: string) =>
         (await get(sessionPath, cookie)).json();
-    const first = await getSessionAsync(one);
-    expect(first.user.email).toBe(email);
-    expect(first.user.id).toBeString();
-    expect((await getSessionAsync(two)).user.id).toBe(first.user.id);
-    expect(await getSessionAsync(one + "bad")).toBeNull();
-    const list = await get("/api/auth/list-sessions", two);
+    const firstSession = await getSessionAsync(firstCookie);
+    expect(firstSession.user.email).toBe(email);
+    expect(firstSession.user.id).toBeString();
+    expect((await getSessionAsync(currentCookie)).user.id).toBe(
+        firstSession.user.id,
+    );
+    expect(await getSessionAsync(firstCookie + "bad")).toBeNull();
+    const list = await get("/api/auth/list-sessions", currentCookie);
     expect(list.headers.get("cache-control")).toBe("no-store");
     expect(await list.json()).toHaveLength(3);
     expect(
         (
             await post(
                 "/api/auth/revoke-session",
-                { token: first.session.token },
-                two,
+                { token: firstSession.session.token },
+                currentCookie,
             )
         ).status,
     ).toBe(200);
-    expect(await getSessionAsync(one)).toBeNull();
-    expect(await getSessionAsync(three)).not.toBeNull();
+    expect(await getSessionAsync(firstCookie)).toBeNull();
+    expect(await getSessionAsync(thirdCookie)).not.toBeNull();
     expect(
-        (await post("/api/auth/revoke-other-sessions", {}, two)).status,
+        (await post("/api/auth/revoke-other-sessions", {}, currentCookie))
+            .status,
     ).toBe(200);
-    expect(await getSessionAsync(three)).toBeNull();
-    expect(await getSessionAsync(two)).not.toBeNull();
-    const four = await signInAsync();
-    expect((await post("/api/auth/revoke-sessions", {}, two)).status).toBe(200);
-    expect(await getSessionAsync(two)).toBeNull();
-    expect(await getSessionAsync(four)).toBeNull();
+    expect(await getSessionAsync(thirdCookie)).toBeNull();
+    expect(await getSessionAsync(currentCookie)).not.toBeNull();
+    const newCookie = await signInAsync();
+    expect(
+        (await post("/api/auth/revoke-sessions", {}, currentCookie)).status,
+    ).toBe(200);
+    expect(await getSessionAsync(currentCookie)).toBeNull();
+    expect(await getSessionAsync(newCookie)).toBeNull();
 });
 
 test("email change needs both inboxes, including after restarting with the same new address", async () => {
@@ -84,11 +89,11 @@ test("email change needs both inboxes, including after restarting with the same 
             cookie,
         );
         expect(sent.status).toBe(200);
-        const current = (await messagesAsync())
+        const currentOtp = (await messagesAsync())
             .at(-1)
             .text.match(/\b\d{6}\b/)[0];
         expect(
-            (await post(request, { newEmail, otp: current }, cookie)).status,
+            (await post(request, { newEmail, otp: currentOtp }, cookie)).status,
         ).toBe(200);
         expect((await (await get(sessionPath, cookie)).json()).user.email).toBe(
             email,
@@ -110,21 +115,21 @@ test("email change needs both inboxes, including after restarting with the same 
 
 test("only a fresh session can delete the account and deletion ends every session", async () => {
     const { get, post, signInAsync } = await setupAsync();
-    const old = await signInAsync();
-    const { user } = await (await get(sessionPath, old)).json();
+    const oldCookie = await signInAsync();
+    const { user } = await (await get(sessionPath, oldCookie)).json();
     setSystemTime(Date.now() + 25 * 60 * 60 * 1000);
     onTestFinished(() => setSystemTime());
     const path = "/api/auth/delete-user";
-    const stale = await post(path, {}, old);
+    const stale = await post(path, {}, oldCookie);
     expect(stale.status).toBe(400);
     expect((await stale.json()).code).toBe("SESSION_EXPIRED");
-    const fresh = await signInAsync();
-    expect((await post(path, {}, fresh)).status).toBe(200);
-    for (const cookie of [old, fresh]) {
+    const freshCookie = await signInAsync();
+    expect((await post(path, {}, freshCookie)).status).toBe(200);
+    for (const cookie of [oldCookie, freshCookie]) {
         expect(await (await get(sessionPath, cookie)).json()).toBeNull();
     }
-    const another = await signInAsync();
-    expect((await (await get(sessionPath, another)).json()).user.id).not.toBe(
+    const newCookie = await signInAsync();
+    expect((await (await get(sessionPath, newCookie)).json()).user.id).not.toBe(
         user.id,
     );
 });
@@ -153,21 +158,22 @@ test("development aliases on the selected port work through sign-in and sign-out
         "http://192.168.1.42:3001",
         "http://100.64.12.34:3001",
     ];
-    for (const host of trustedOrigins) {
+    for (const requestOrigin of trustedOrigins) {
         const { post, get, signInAsync } = await setupAsync(
             false,
-            host,
+            requestOrigin,
             trustedOrigins,
         );
         const cookie = await signInAsync();
         expect((await get("/account", cookie)).status).toBe(200);
-        for (const wrong of [
+        for (const untrustedOrigin of [
             "http://localhost:3000",
             "http://100.64.12.35:3001",
             "http://0.0.0.0:3001",
         ]) {
             expect(
-                (await post("/api/auth/sign-out", {}, cookie, wrong)).status,
+                (await post("/api/auth/sign-out", {}, cookie, untrustedOrigin))
+                    .status,
             ).toBe(403);
         }
         expect((await post("/api/auth/sign-out", {}, cookie)).status).toBe(200);
@@ -187,18 +193,18 @@ test("HTTPS sets a secure cookie, refreshes it and rejects expired sessions", as
     const cookie = readSessionCookie(response);
     expect(cookie.startsWith("__Secure-better-auth.session_token=")).toBe(true);
 
-    const day = 24 * 60 * 60 * 1000;
-    const now = Date.now();
-    setSystemTime(now + 2 * day);
+    const dayMs = 24 * 60 * 60 * 1000;
+    const nowMs = Date.now();
+    setSystemTime(nowMs + 2 * dayMs);
     onTestFinished(() => setSystemTime());
     const refreshed = await get("/account", cookie);
     expect(refreshed.status).toBe(200);
     expect(refreshed.headers.get("set-cookie")).toContain("HttpOnly");
-    setSystemTime(now + 4 * day);
+    setSystemTime(nowMs + 4 * dayMs);
     const redirect = await get("/sign-in", cookie);
     expect(redirect.status).toBe(303);
     expect(redirect.headers.get("set-cookie")).toContain("HttpOnly");
-    setSystemTime(now + 12 * day);
+    setSystemTime(nowMs + 12 * dayMs);
     expect((await get("/account", cookie)).status).toBe(303);
 });
 
@@ -218,16 +224,17 @@ test("only one simultaneous verification succeeds; a consumed code cannot sign i
 
 test("resending replaces a code and three wrong guesses exhaust the replacement", async () => {
     const { post, sendAsync } = await setupAsync();
-    const old = await sendAsync();
+    const oldOtp = await sendAsync();
     // Better Auth orders challenges by createdAt, stored to the millisecond.
     setSystemTime(Date.now() + 1000);
     onTestFinished(() => setSystemTime());
     const otp = await sendAsync();
-    const wrong = old === otp ? (otp === "000000" ? "111111" : "000000") : old;
+    const wrongOtp =
+        oldOtp === otp ? (otp === "000000" ? "111111" : "000000") : oldOtp;
     for (let i = 0; i < 3; i++) {
         const response = await post(verifyPath, {
             email,
-            otp: wrong,
+            otp: wrongOtp,
         });
         expect(response.status).toBe(400);
 
@@ -269,11 +276,11 @@ test("reject missing or foreign origins before sending, consuming or revoking", 
 });
 
 test("a rejected email shows a safe retry rather than claiming success", async () => {
-    const { post, mailbox, messagesAsync } = await setupAsync();
+    const { post, mailboxUrl, messagesAsync } = await setupAsync();
     using log = spyOn(logger, "error").mockImplementation(() => {});
     // The SDK prints failed provider responses outside production.
     using diagnostic = spyOn(console, "error").mockImplementation(() => {});
-    const response = await fetch(mailbox + "/__admin/faults", {
+    const response = await fetch(mailboxUrl + "/__admin/faults", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ preset: "send_500", count: 1 }),
@@ -376,10 +383,10 @@ test("a malformed code is not echoed in the response", async () => {
 test("the HTTP limiter counts send and resend together", async () => {
     const { post, messagesAsync } = await setupAsync(true);
     // Distinct send times, all within the same rate-limit window.
-    const now = Date.now();
+    const nowMs = Date.now();
     onTestFinished(() => setSystemTime());
     for (let i = 0; i < 3; i++) {
-        setSystemTime(now + i * 1000);
+        setSystemTime(nowMs + i * 1000);
         expect((await post(sendPath, sendBody)).status).toBe(200);
     }
     const limited = await post(sendPath, sendBody);
@@ -400,17 +407,21 @@ function readSessionCookie(response: Response) {
 }
 
 async function setupAsync(
-    rateLimit = false,
+    isRateLimitEnabled = false,
     origin = "http://localhost",
     trustedOrigins?: string[],
 ) {
     const server = await createServer();
     onTestFinished(() => server.close());
-    const mailbox = server.url;
-    const delivery = createEmail("re_fixture", "starter@example.test", mailbox);
+    const mailboxUrl = server.url;
+    const delivery = createEmail(
+        "re_fixture",
+        "starter@example.test",
+        mailboxUrl,
+    );
     const { app, db } = await createTestAppAsync("production", {
         email: delivery,
-        rateLimit,
+        isRateLimitEnabled,
         origin: trustedOrigins?.[0] ?? origin,
         trustedOrigins,
     });
@@ -437,7 +448,7 @@ async function setupAsync(
         );
     }
     async function messagesAsync(to = email) {
-        const response = await fetch(mailbox + "/__admin/outbox?to=" + to);
+        const response = await fetch(mailboxUrl + "/__admin/outbox?to=" + to);
         const { messages } = await response.json();
         return messages;
     }
@@ -458,5 +469,5 @@ async function setupAsync(
         expect(response.status).toBe(200);
         return readSessionCookie(response);
     }
-    return { get, post, signInAsync, sendAsync, messagesAsync, mailbox, db };
+    return { get, post, signInAsync, sendAsync, messagesAsync, mailboxUrl, db };
 }

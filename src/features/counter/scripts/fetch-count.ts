@@ -10,13 +10,13 @@ export function initFetchCount() {
         button.disabled = true;
         output.textContent = "Fetching JSON…";
 
-        const { data, error } = await fetchCountAsync();
+        const { data, error } = await fetchCountJsonAsync();
         output.textContent = error ? "Could not fetch the count." : data;
         button.disabled = false;
     });
 }
 
-async function fetchCountAsync(): Promise<Result<string>> {
+async function fetchCountJsonAsync(): Promise<Result<string>> {
     const { data: response, error } = await tryCatchAsync(() =>
         fetch("/api/count", { cache: "no-store" }),
     );
@@ -28,11 +28,13 @@ async function fetchCountAsync(): Promise<Result<string>> {
         return { data: null, error };
     }
 
-    const { data: count, error: parseError } = await tryCatchAsync(async () => {
-        const body = await response.json();
-        return JSON.stringify(body);
-    });
+    const { data: countJson, error: parseError } = await tryCatchAsync(
+        async () => {
+            const body = await response.json();
+            return JSON.stringify(body);
+        },
+    );
     if (parseError) return { data: null, error: parseError };
 
-    return { data: count, error: null };
+    return { data: countJson, error: null };
 }

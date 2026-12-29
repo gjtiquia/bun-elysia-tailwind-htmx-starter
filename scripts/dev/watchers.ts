@@ -4,23 +4,23 @@ import concurrently from "concurrently";
 import { tryCatchAsync } from "../../src/lib/try-catch";
 
 export async function runWatchersAsync(
-    network: boolean,
+    isNetworkMode: boolean,
     serverEnv: Record<string, string> = {},
 ) {
-    const devTemp = join(import.meta.dir, "../../temp/dev");
-    mkdirSync(devTemp, { recursive: true });
+    const devTempDir = join(import.meta.dir, "../../temp/dev");
+    mkdirSync(devTempDir, { recursive: true });
 
     // Bun's --watch restarts the process with its original environment.
-    const directory = mkdtempSync(join(devTemp, "session-"));
+    const sessionDir = mkdtempSync(join(devTempDir, "session-"));
     try {
         const watchers = concurrently(
             [
                 {
-                    command: network
+                    command: isNetworkMode
                         ? "bun run dev:server --network"
                         : "bun run dev:server",
                     env: {
-                        DEV_PORT_FILE: join(directory, "port"),
+                        DEV_PORT_FILE: join(sessionDir, "port"),
                         ...serverEnv,
                     },
                 },
@@ -32,6 +32,6 @@ export async function runWatchersAsync(
         const { error } = await tryCatchAsync(() => watchers.result);
         if (error) process.exitCode = 1;
     } finally {
-        rmSync(directory, { recursive: true, force: true });
+        rmSync(sessionDir, { recursive: true, force: true });
     }
 }

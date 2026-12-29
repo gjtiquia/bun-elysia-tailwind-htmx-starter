@@ -25,13 +25,14 @@ export const noAppImports: TSESLint.RuleModule<"application"> = {
                 ? dirname(options.configFilePath)
                 : context.cwd;
         const library = resolve(root, "src/lib");
-        const inTest = testImportPath.test(
+        const isTestFile = testImportPath.test(
             "./" + relative(root, context.filename).split(sep).join("/"),
         );
 
         function checkStatic(node: TSESTree.StringLiteral | null) {
             // Production's no-restricted-imports already reports static test imports.
-            if (!node || (!inTest && testImportPath.test(node.value))) return;
+            if (!node || (!isTestFile && testImportPath.test(node.value)))
+                return;
             check(node);
         }
 

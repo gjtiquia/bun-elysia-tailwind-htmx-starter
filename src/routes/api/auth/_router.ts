@@ -19,8 +19,8 @@ export default function router(auth: Auth) {
         }
 
         // A stale page must not act on a replacement login. Only the cookie authenticates the request.
-        const displayed = request.headers.get("x-account-session");
-        if (displayed) {
+        const displayedSessionId = request.headers.get("x-account-session");
+        if (displayedSessionId) {
             const { data, error } = await tryCatchAsync(() =>
                 auth.api.getSession({
                     headers: request.headers,
@@ -28,7 +28,7 @@ export default function router(auth: Auth) {
                 }),
             );
             if (error) return reportAuthFailure("Could not read session");
-            if (data?.session.id !== displayed) {
+            if (data?.session.id !== displayedSessionId) {
                 return Response.json(
                     { code: "SESSION_CHANGED" },
                     { status: 409 },

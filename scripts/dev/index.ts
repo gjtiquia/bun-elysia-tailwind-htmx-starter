@@ -8,29 +8,33 @@ if (delivery !== "local" && delivery !== "resend") {
     throw new Error("EMAIL_DELIVERY must be local or resend");
 }
 
-const network = mode === "network";
-if (network) {
+const isNetworkMode = mode === "network";
+if (isNetworkMode) {
     console.warn(
         "Network mode: anyone who can reach the app or dashboard can use it, including reading sign-in codes and managing emulators.",
     );
 }
-const servicesOnly = mode === "services";
-const splitApp = mode === "app";
-const splitUrl =
-    splitApp && delivery === "local" ? readResendEmulatorUrl() : undefined;
+const isServicesOnly = mode === "services";
+const isAppOnly = mode === "app";
+const splitEmulatorUrl =
+    isAppOnly && delivery === "local" ? readResendEmulatorUrl() : undefined;
 
 const shutdown = new AbortController();
 process.once("SIGINT", () => shutdown.abort());
 process.once("SIGTERM", () => shutdown.abort());
 
-const localMail = servicesOnly || (!splitApp && delivery === "local");
-const fleet = localMail ? await startMailboxAsync(network) : null;
-const apiUrl = fleet?.manifest.services.resend.url ?? splitUrl;
+const shouldStartMailbox =
+    isServicesOnly || (!isAppOnly && delivery === "local");
+const fleet = shouldStartMailbox
+    ? await startMailboxAsync(isNetworkMode)
+    : null;
+const resendEmulatorUrl =
+    fleet?.manifest.services.resend.url ?? splitEmulatorUrl;
 
 try {
-    if (servicesOnly && !shutdown.signal.aborted) {
+    if (isServicesOnly && !shutdown.signal.aborted) {
         console.log(
-            `EMAIL_DELIVERY=local RESEND_EMULATOR_URL=${apiUrl} bun run dev:app`,
+            `EMAIL_DELIVERY=local RESEND_EMULATOR_URL=${resendEmulatorUrl} bun run dev:app`,
         );
         await new Promise<void>((resolve) => {
             shutdown.signal.addEventListener("abort", () => resolve(), {
@@ -38,8 +42,10 @@ try {
             });
         });
     } else if (!shutdown.signal.aborted) {
-        const serverEnv = apiUrl ? { RESEND_EMULATOR_URL: apiUrl } : undefined;
-        await runWatchersAsync(network, serverEnv);
+        const serverEnv = resendEmulatorUrl
+            ? { RESEND_EMULATOR_URL: resendEmulatorUrl }
+            : undefined;
+        await runWatchersAsync(isNetworkMode, serverEnv);
     }
 } finally {
     await fleet?.close();

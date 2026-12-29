@@ -25,8 +25,8 @@ async function backupDatabaseAsync(): Promise<Error | null> {
     const { data: destination, error } = storage.file(filename);
     if (error) return error;
 
-    const remote = "presign" in destination;
-    const directory = remote ? tmpdir() : dirname(destination.name!);
+    const isS3File = "presign" in destination;
+    const directory = isS3File ? tmpdir() : dirname(destination.name!);
     const { data, error: tempError } = createTemporarySnapshot(directory);
     if (tempError) return tempError;
     using snapshot = data;
@@ -35,7 +35,7 @@ async function backupDatabaseAsync(): Promise<Error | null> {
     if (snapshotError) return snapshotError;
 
     const { error: writeError } = await tryCatchAsync(async () => {
-        if (remote) await Bun.write(destination, Bun.file(snapshot.path));
+        if (isS3File) await Bun.write(destination, Bun.file(snapshot.path));
         else linkSync(snapshot.path, destination.name!);
     });
     return writeError;

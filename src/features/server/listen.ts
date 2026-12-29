@@ -59,10 +59,10 @@ export function listenOnPort(
     listen: (port: number) => void,
     devPortFile?: string,
 ): Error | null {
-    const savedPort = environment === "development" ? devPortFile : undefined;
-    if (savedPort && existsSync(savedPort)) {
+    const portFile = environment === "development" ? devPortFile : undefined;
+    if (portFile && existsSync(portFile)) {
         const { data, error } = tryCatchSync(() =>
-            readFileSync(savedPort, "utf8"),
+            readFileSync(portFile, "utf8"),
         );
         if (error) return error;
         preferredPort = Number(data);
@@ -78,9 +78,9 @@ export function listenOnPort(
     for (let port = preferredPort; ; port++) {
         const { error } = tryCatchSync(() => listen(port));
         if (!error) {
-            if (savedPort) {
+            if (portFile) {
                 const { error: saveError } = tryCatchSync(() =>
-                    writeFileSync(savedPort, String(port)),
+                    writeFileSync(portFile, String(port)),
                 );
                 if (saveError)
                     logger.warn(

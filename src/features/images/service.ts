@@ -46,10 +46,10 @@ export async function uploadImageAsync(
     const { data: destination, error: fileError } = storage.file(filename);
     if (fileError) return { data: null, error: fileError };
 
-    let written = false;
+    let wasFileWritten = false;
     const { data: image, error } = await tryCatchAsync(async () => {
         await Bun.write(destination, file);
-        written = true;
+        wasFileWritten = true;
 
         const now = new Date();
         const [image] = await db
@@ -66,7 +66,7 @@ export async function uploadImageAsync(
     });
 
     if (error) {
-        if (written) {
+        if (wasFileWritten) {
             await cleanupFailedUploadAsync(destination);
         }
         return { data: null, error };
