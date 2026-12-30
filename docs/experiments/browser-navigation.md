@@ -105,7 +105,7 @@ A two-day-old session kept its expiry and sent no new cookie. Better Auth can st
 
 With a warm production page, another navigation fetched none of the three shared assets.
 Changing `VERSION` fetched CSS and the app bundle but originally missed HTMX.
-[The layout](../../src/pages/layouts/BaseLayout.tsx) now versions all three.
+[The layout](../../src/frontend/layouts/BaseLayout.tsx) now versions all three.
 A prototype hashing each file at startup fetched only the changed CSS on a CSS-only deploy.
 But a still-fresh home document linked to the previous stylesheet in all three engines.
 Keep the existing release key for now. Reconsider fingerprinted filenames and retaining old files if releases get expensive.

@@ -30,7 +30,7 @@ export default function router(
             app.get(
                 `/public/${name}`,
                 () =>
-                    new Response(Bun.file(`src/pages/public/${name}`), {
+                    new Response(Bun.file(`src/frontend/public/${name}`), {
                         headers: { "cache-control": "no-store" },
                     }),
             );
@@ -71,7 +71,7 @@ export default function router(
                 // used for serving index.js, styles.css, htmx.min.js
                 // docs: https://elysiajs.com/plugins/static.html
                 staticPlugin({
-                    assets: "src/pages/public",
+                    assets: "src/frontend/public",
                     prefix: "/public",
                     alwaysStatic: environment === "production",
                     maxAge: environment === "production" ? 86400 : 0,

@@ -137,7 +137,7 @@ export const routeResponses: TSESLint.RuleModule<Message> = {
                 )
                     return;
                 if (
-                    /(?:^|\/)pages\/(?:layouts\/|.*Page(?:\.tsx?)?$)/.test(
+                    /(?:^|\/)(?:frontend|features\/[^/]+)\/layouts\//.test(
                         node.source.value,
                     )
                 )

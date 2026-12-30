@@ -37,11 +37,22 @@ test("check expression bodies and declared HTML content even with an opaque body
     ]);
 });
 
-test("fragments don't render the page or layout", async () => {
+test("fragments cannot import a feature's page layout under another name", async () => {
     const messages = await lintSourceAsync(
         "src/routes/fragments/profile.tsx",
         `
-        import { ProfilePage as View } from "../../pages/ProfilePage";
+        import { ProfileLayout as View } from "../../features/profile/layouts/ProfileLayout";
+        export function GET() { return <View />; }
+    `,
+    );
+    expect(messages.map(({ messageId }) => messageId)).toEqual(["document"]);
+});
+
+test("fragments don't render a full document or import its layout", async () => {
+    const messages = await lintSourceAsync(
+        "src/routes/fragments/profile.tsx",
+        `
+        import { BaseLayout as View } from "../../frontend/layouts/BaseLayout";
         export function GET() {
             if(a) return <View />;
             if(b) return new Response("<!DOCTYPE html><html></html>");
@@ -124,9 +135,9 @@ test("allow a fragment with a component, a helper and HTMX navigation", async ()
     const messages = await lintSourceAsync(
         "src/routes/fragments/profile.tsx",
         `
-        import { Card } from "../../pages/components/Card";
-        import type { Props } from "../../pages/ProfilePage";
-        import { type Profile } from "../../pages/ProfilePage";
+        import { Card } from "../../frontend/components/Card";
+        import type { Props } from "../../frontend/layouts/BaseLayout";
+        import { type Profile } from "../../frontend/layouts/BaseLayout";
         function props() { return { name: "Sample" }; }
         export function GET() {
             if (a) return new Response(null,{status:204,headers:{"HX-Redirect":"/account"}});

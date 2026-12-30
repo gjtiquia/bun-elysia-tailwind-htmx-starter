@@ -5,7 +5,7 @@ test.each(["index.ts", "index.mts"])(
     "browser scripts allow type imports but not server code in %s",
     async (name) => {
         const messages = await lintSourceAsync(
-            `src/pages/scripts/${name}`,
+            `src/frontend/scripts/${name}`,
             `
         import type { Database } from "../../db";
         import "../../db/schema";
@@ -35,7 +35,7 @@ test.each(["index.ts", "index.mts"])(
 
 test("check literal runtime loads without blocking browser helpers or type queries", async () => {
     const messages = await lintSourceAsync(
-        "src/pages/scripts/index.ts",
+        "src/frontend/scripts/index.ts",
         `
         const loadServiceAsync = () => import("../../features/counter/service.js");
         const db = require("../../db");
@@ -73,7 +73,7 @@ test("browser import boundaries match server modules with explicit extensions", 
         'import "idb/db.js";',
     ];
     const messages = await lintSourceAsync(
-        "src/pages/scripts/counter.ts",
+        "src/frontend/scripts/counter.ts",
         [...blocked, ...allowed].join("\n"),
     );
     expect(messages.map(({ line, ruleId }) => [line, ruleId])).toEqual(

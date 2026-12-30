@@ -49,7 +49,7 @@ It exercises the [browser client](../../src/features/auth/scripts/auth-client.ts
   synthetic provider requests, cookie forwarding and custom redirects for an API the library already supplied.
 - The [official client](https://better-auth.com/docs/plugins/email-otp) handles sign-in and account changes directly.
   Server-rendered pages still check the session. A separate auth entry saved public pages about 19 KB gzipped in Bun 1.4.4.
-  We chose one [browser entry](../../src/pages/scripts/index.ts) instead, so every feature registers in the same place.
+  We chose one [browser entry](../../src/frontend/scripts/index.ts) instead, so every feature registers in the same place.
   The [browser tests](../../tests/browser/account.browser.ts) check retry behavior, revocation from another browser,
   both inboxes, and cancellation and confirmation of deletion.
 

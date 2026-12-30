@@ -3,8 +3,8 @@ import {
     PrefetchNavigation,
     PrefetchPagination,
     type PageName,
-} from "../../features/prefetch/components/PrefetchNavigation";
-import { BaseLayout } from "../layouts/BaseLayout";
+} from "../components/PrefetchNavigation";
+import { BaseLayout } from "../../../frontend/layouts/BaseLayout";
 
 export function PrefetchLayout({
     current,

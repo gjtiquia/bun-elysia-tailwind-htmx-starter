@@ -2542,7 +2542,7 @@ function initRefreshOnRestore() {
   });
 }
 
-// src/pages/scripts/index.ts
+// src/frontend/scripts/index.ts
 initFetchCount();
 initImagePreview();
 initSignIn();

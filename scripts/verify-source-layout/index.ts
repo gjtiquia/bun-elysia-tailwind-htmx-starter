@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 
-const sourceDirectories = ["db", "features", "lib", "pages", "routes"];
+const sourceDirectories = ["db", "features", "frontend", "lib", "routes"];
 const entryFiles = ["index.ts", "router.ts"];
 const portablePackages = ["bun-storage", "env", "logger", "try-catch"];
 

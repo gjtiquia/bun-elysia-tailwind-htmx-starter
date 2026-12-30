@@ -58,7 +58,7 @@ Review `bun run db:validate` before applying `bun run db:push` to your local dat
 
 ## Browser assets
 
-Edit [the CSS entry](../src/pages/input.css) and [browser entry](../src/pages/scripts/index.ts), then run `bun run build`.
+Edit [the CSS entry](../src/frontend/input.css) and [browser entry](../src/frontend/scripts/index.ts), then run `bun run build`.
 Tailwind scans TypeScript and TSX under `src/`, excluding colocated `*.test.*` files.
 If you introduce a different template language or source root, register it in the CSS entry.
 Commit the rebuilt CSS and JS with their sources. [HTMX 4](https://four.htmx.org/docs) is vendored separately.

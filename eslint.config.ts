@@ -44,7 +44,7 @@ const source = [
 ];
 
 const config: Config = [
-    { ignores: ["src/pages/public/**"] },
+    { ignores: ["src/frontend/public/**"] },
     {
         files: [...source, "tests/**/*.{ts,tsx,mts,cts}"],
         languageOptions: {

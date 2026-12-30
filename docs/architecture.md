@@ -19,7 +19,7 @@ Missing or blank required settings throw. For database and server failures, log 
 
 - Start with native HTML, then declare HTMX requests on the relevant controls. Use `fetch` when a script needs JSON.
 - Keep server TSX and Tailwind in feature `components/`, browser behavior in `scripts/` with matching `data-js-*` hooks.
-  Wire scripts in [the browser entry](../src/pages/scripts/index.ts). Initialize only when the page has the relevant hook.
+  Wire scripts in [the browser entry](../src/frontend/scripts/index.ts). Initialize only when the page has the relevant hook.
   [Image preview](../src/features/images/scripts/image-preview.ts) initializes each replacement form on `htmx:after:init`.
   The file picker has no name. Only the [processed file](README.md#image-uploads) enters the request via `formdata`.
 - Load data at the smallest independently rendered component.
@@ -89,7 +89,7 @@ Start at [router.ts](../src/router.ts). Apart from static assets, choose one of 
 Don't mount a fourth feature router alongside these:
 
 - [Pages](../src/routes/_router.ts) are GET-only destinations. Render a full document or redirect the visitor.
-  Link new pages in [Navigation](../src/pages/components/Navigation.tsx).
+  Link new pages in [Navigation](../src/frontend/components/Navigation.tsx).
 - [Fragments](../src/routes/fragments/_router.ts) under `/fragments` return partial HTML for HTMX, never a full page.
 - [API](../src/routes/api/_router.ts) under `/api` is the default for everything else, including native form actions.
   Return data, files, redirects or empty responses, never HTML.
@@ -123,7 +123,11 @@ For example, the [upload route](../src/routes/fragments/images/_router.ts) keeps
 The handler returns a retry form with 422 for invalid images or 500 if saving fails.
 We borrow [Elysia's service and model roles](https://elysiajs.com/essential/best-practice.html)
 but keep controllers under `src/routes/` so the directory shows the HTTP surface.
-[Pages](../src/pages/) compose features. Use named exports outside routers and suffix async helpers with `Async`.
+Define the named page component below `GET` in the same file, as in [Images](../src/routes/images.tsx). Export only `GET`.
+Keep feature components, layouts and scripts with their feature.
+[Frontend](../src/frontend/) holds the shared layout,
+navigation, browser entry, CSS and public assets.
+Use named exports outside routers and suffix async helpers with `Async`.
 
 ## Check the change
 
@@ -142,16 +146,16 @@ Browser tests use OS-assigned app and mailbox ports. Set `BROWSER_TEST_PORT` onl
 
 Start with the feature folder and follow its imports. The examples are ordinary routes, not plugins.
 
-- Remove the page, navigation and home links, then its page, API and fragment routes and registrations.
+- Remove the navigation and home links, then its page, API and fragment routes and registrations.
   Counter also owns `/api/count`. Keep `/api/health` when removing `/api/images/health`.
-- Remove the browser initializer from [the entry](../src/pages/scripts/index.ts), then the feature and its HTTP and browser tests.
+- Remove the browser initializer from [the entry](../src/frontend/scripts/index.ts), then the feature and its tests.
   Check fixtures and links in active docs. Keep the entry even when empty. The [home test](../tests/browser/home.browser.ts)
   checks the generated assets and local navigation without naming any examples.
 - The [Prefetch example](research/navigation-prefetching.md) depends on Counter, Images and Account, never the reverse.
-  When removing one, delete its matching page, route, registration and tests under Prefetch too.
+  When removing one, delete its matching page route, registration and tests under Prefetch too.
   Edit the ordered list in `PrefetchNavigation.tsx` once for both menus.
   Counter also owns the demo's count fragment and the hover instructions on Static.
-  To retire all of Prefetch, remove the three `prefetch/` folders under features, pages and routes,
+  To retire all of Prefetch, remove `src/features/prefetch/`, `src/routes/prefetch/`,
   `src/routes/fragments/prefetch/`, both browser initializers, the main link, registrations and prefetch tests.
   The browser sign-in helper still serves the Account tests.
 - Check table consumers with `bun run inspect counterTable` or `bun run inspect imagesTable`.
@@ -160,8 +164,8 @@ Start with the feature folder and follow its imports. The examples are ordinary 
   Backups can use S3 even without uploads. Backup tests and local mail also use `emulates`.
 - To remove sign-in, follow `bun run inspect createAuth`. Remove its startup settings, router registration, account navigation,
   [account](../src/routes/account.tsx), [sign-in](../src/routes/sign-in.tsx) and [auth mount](../src/routes/api/auth/).
-  Remove the sign-in, change-email and account initializers from [the browser entry](../src/pages/scripts/index.ts).
-  Remove the two pages, [feature](../src/features/auth/), config and Better Auth dependency.
+  Remove the sign-in, change-email and account initializers from [the browser entry](../src/frontend/scripts/index.ts).
+  Remove the [feature](../src/features/auth/), config and Better Auth dependency.
   Remove account and auth config tests; unwind setup in [HTTP](../tests/support/test-app.ts) and
   [browser](../tests/browser/server.ts) fixtures. Without a test mailbox, print just `console.log("Ready:", server.url.origin)`.
   Keep Resend and the dev mailbox if another feature sends mail. Otherwise remove the mailbox, delivery settings and split

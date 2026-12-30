@@ -76,7 +76,7 @@ bun i -D prettier
 
 ### frontend javascript
 
-- we bundle it using Bun (see `package.json` and `/src/pages/scripts/index.ts`)
+- we bundle it using Bun (see `package.json` and `/src/frontend/scripts/index.ts`)
 
 ### generated frontend files
 

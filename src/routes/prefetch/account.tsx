@@ -2,7 +2,7 @@ import { Html } from "@elysia/html";
 import type { Auth } from "../../features/auth/service";
 import { tryCatchAsync } from "../../lib/try-catch";
 import { logger } from "../../lib/logger";
-import { AccountPage } from "../../pages/prefetch/AccountPage";
+import { PrefetchLayout } from "../../features/prefetch/layouts/PrefetchLayout";
 
 export async function GET(auth: Auth, request: Request) {
     const { data: session, error } = await tryCatchAsync(() =>
@@ -26,4 +26,20 @@ export async function GET(auth: Auth, request: Request) {
             "cache-control": "no-store",
         },
     });
+}
+
+function AccountPage({ isSignedIn }: { isSignedIn: boolean }) {
+    return (
+        <PrefetchLayout current="Account" refreshOnRestore>
+            <p>
+                No prefetch here. The server checks your session on this visit
+                and tells the browser not to store the response.
+            </p>
+            {/* History can restore this document without running a new session check. Leave identifying details on /account. */}
+            <p>{isSignedIn ? "Signed in." : "Not signed in."}</p>
+            <a class="underline" href="/account">
+                Open account
+            </a>
+        </PrefetchLayout>
+    );
 }

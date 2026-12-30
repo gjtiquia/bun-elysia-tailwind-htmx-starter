@@ -39,7 +39,7 @@ test("development serves watcher outputs without reusing old validators", async 
         expect(response.headers.get("cache-control")).toBe("no-store");
         expect(response.headers.has("etag")).toBe(false);
         expect(await response.text()).toBe(
-            await Bun.file("src/pages/public/" + name).text(),
+            await Bun.file("src/frontend/public/" + name).text(),
         );
     }
 });

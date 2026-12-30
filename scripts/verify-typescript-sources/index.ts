@@ -1,7 +1,7 @@
 // Check filenames before ESLint loads its config. Even an empty JS file should fail.
 const browserAssets = new Set([
-    "src/pages/public/index.js",
-    "src/pages/public/htmx.min.js",
+    "src/frontend/public/index.js",
+    "src/frontend/public/htmx.min.js",
 ]);
 
 const patterns = [

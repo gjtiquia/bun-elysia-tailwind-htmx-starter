@@ -6,8 +6,8 @@ const entry = join(import.meta.dir, "index.ts");
 
 test("allow the generated bundle and vendored HTMX", async () => {
     const cwd = createTestDirectory();
-    await Bun.write(join(cwd, "src/pages/public/index.js"), "");
-    await Bun.write(join(cwd, "src/pages/public/htmx.min.js"), "");
+    await Bun.write(join(cwd, "src/frontend/public/index.js"), "");
+    await Bun.write(join(cwd, "src/frontend/public/htmx.min.js"), "");
     await Bun.write(join(cwd, "scripts/export.ts"), "");
     const result = await Bun.$`bun ${entry}`.cwd(cwd).quiet().nothrow();
     expect(result.exitCode).toBe(0);
@@ -19,7 +19,7 @@ test("report every JavaScript source, even an empty file outside ESLint's inputs
         "other.config.cjs",
         "scripts/sub/export.mjs",
         "eslint/rules/extra.js",
-        "src/pages/public/extra.js",
+        "src/frontend/public/extra.js",
         "tests/ui.jsx",
     ];
     for (const file of invalid) await Bun.write(join(cwd, file), "");

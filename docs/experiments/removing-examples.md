@@ -76,7 +76,7 @@ At the time neither flagged a side-effect import of test support from production
 ## CSS is another dependency
 
 Limiting Tailwind to the source directory still picked up generated JavaScript and test-only utilities.
-With [explicit TypeScript sources](../../src/pages/input.css), watch and build picked up utilities in new TSX and browser TS.
+With [explicit TypeScript sources](../../src/frontend/input.css), watch and build picked up utilities in new TSX and browser TS.
 Probes in tests, generated JS, root notes and tooling stayed out.
 Removing the two source files and rebuilding restored identical CSS. Use a fresh build to check removals.
 
