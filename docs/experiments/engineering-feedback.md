@@ -25,7 +25,8 @@ Each expected diagnostic has a source line. A false positive elsewhere can't sta
   An early prototype flagged reassignment. The fixtures now allow that, unrelated `data` and `error` shapes and `try/finally`.
   The naming check targets lowercase async function declarations, not callbacks, uppercase handlers or TSX components.
   Import checks cover direct specifiers, not every path through a barrel or dynamic import.
-- Don't ban all throws or assume every returned error means rollback. [Run the transaction examples](../../src/db/db.test.ts).
+- Don't ban all throws or assume every returned error means rollback.
+  [Run the transaction examples](../../src/db/tests/drizzle.test.ts).
   No static rule here knows which writes should survive.
 
 ## Are single-consumer exports misplaced?

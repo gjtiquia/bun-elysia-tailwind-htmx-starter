@@ -51,7 +51,8 @@ test("allow querying existing tables and importing Drizzle types", async () => {
 
 test.each([
     "src/db/schema.ts",
-    "src/db/db.test.ts",
+    "src/db/connection.test.ts",
+    "src/db/tests/drizzle.test.ts",
     "src/features/books/tests/setup.ts",
     "tests/support/book-table.ts",
 ])("allow table definitions in %s", async (path) => {

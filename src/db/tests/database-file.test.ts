@@ -1,11 +1,18 @@
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { createDatabaseProject } from "../../tests/support/database-project";
+import { createDatabaseProject } from "../../../tests/support/database-project";
+import { createDatabaseAsync } from "../index";
 
 const testDatabaseModule = JSON.stringify(
-    join(import.meta.dir, "../../tests/support/test-database.ts"),
+    join(import.meta.dir, "../../../tests/support/test-database.ts"),
 );
+
+test("invalid paths return the filesystem error even if no promise was created", async () => {
+    const { data, error } = await createDatabaseAsync("invalid\0path");
+    expect(data).toBeNull();
+    expect(error).toBeInstanceOf(Error);
+});
 
 test("Drizzle and the app agree on literal spaces and percent escapes in database paths", () => {
     const { cwd, run, start } = createDatabaseProject();

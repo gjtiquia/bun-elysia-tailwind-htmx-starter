@@ -15,6 +15,14 @@
     - https://htmx.org/essays/locality-of-behaviour/
     - enables a programmer to understand that source by looking at only a small portion of it.
 
+## tests
+
+- show normal usage and common failures beside the implementation, with the same name
+    - [connection.test.ts](src/db/connection.test.ts) shows how to open a database
+- put specialized cases in a local `tests/` folder and name the suite for the behavior
+    - [connection-paths.test.ts](src/db/tests/connection-paths.test.ts) covers symlinks and unusual filenames
+- use the root `tests/` for broader behavior like [HTTP requests](tests/http/) and [browser interactions](tests/browser/)
+
 ## ui changes
 
 - verify visual changes in the rendered UI, dont rely on reading the code alone

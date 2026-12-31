@@ -4,7 +4,7 @@
 - For placement, HTTP routes and browser behavior, follow the [working examples](docs/architecture.md).
 - Starting a new app? See [removing an example](docs/architecture.md#remove-an-example).
 - For HTMX 4, see [markup](.agents/skills/htmx-guidance/SKILL.md) and [debugging](.agents/skills/htmx-debugging/SKILL.md).
-- For Drizzle queries, transactions or `Promise.all` with SQLite, follow [db.test.ts](src/db/db.test.ts).
+- For Drizzle queries, transactions or `Promise.all` with SQLite, follow [drizzle.test.ts](src/db/tests/drizzle.test.ts).
 - For failures, see [error handling](docs/architecture.md#error-handling) and [examples](src/lib/try-catch/index.test.ts).
 - [src/lib](src/lib/README.md) is a curated collection of portable packages. Add one only with explicit approval.
 - For scripts, ESLint rules and their separate test suite, follow [tooling](docs/README.md#before-review).

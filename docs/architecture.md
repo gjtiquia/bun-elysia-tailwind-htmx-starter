@@ -36,7 +36,7 @@ Reserve [src/lib/](../src/lib/README.md) for explicitly approved portable packag
 
 Start with the [counter service](../src/features/counter/service.ts). A feature's `service.ts` exposes operations to handlers
 and components. It can query Drizzle directly. Keep HTTP status codes, headers and response selection in the routes.
-For queries and transactions, see [what works with `Promise.all` and what fails](../src/db/db.test.ts).
+For queries and transactions, see [what works with `Promise.all` and what fails](../src/db/tests/drizzle.test.ts).
 
 - Inline small, single-use schemas in the router. Give larger ones a named constant in the same file.
   Extract a feature `model.ts` when multiple routes share a contract. Don't repeat the database schema.
@@ -67,7 +67,7 @@ If there's nothing to return on success, an `Error | null` can suffice, as in [f
   Instead of `return tryCatchAsync(...)`, destructure `{ data, error }`, handle failure first and return success last.
   Don't wrap a `Result` in another `Result`.
   If upload cleanup fails, log that failure separately and return the original database error.
-- [Drizzle commits when a transaction callback returns](../src/db/db.test.ts), even if it returns an error value.
+- [Drizzle commits when a transaction callback returns](../src/db/tests/drizzle.test.ts), even if it returns an error value.
   Throw inside the callback when rollback is required. Handle the rejection outside the transaction.
 
 ### Report failures
@@ -132,7 +132,7 @@ Use named exports outside routers and suffix async helpers with `Async`.
 ## Check the change
 
 Use the smallest test that can catch the regression.
-Colocate [focused tests](../src/features/server/listen.test.ts). Move larger suites into feature-local `tests/`.
+[Choose where the test belongs](../CODE_CONVENTIONS.md#tests) by what it covers, not how long it is.
 Test HTTP contracts in [tests/http/](../tests/http/health.test.ts) through the full router, not by importing handlers.
 Keep shared helpers like the [isolated test app](../tests/support/test-app.ts) in `tests/support/`.
 Use `bun test` for the fast feedback loop, including which data a fragment returns.
@@ -160,7 +160,7 @@ Start with the feature folder and follow its imports. The examples are ordinary 
   The browser sign-in helper still serves the Account tests.
 - Keep [completed migrations](../migrations/README.md) independent of feature code. Retiring a page doesn't retire database history.
 - Check table consumers with `bun run inspect counterTable` or `bun run inspect imagesTable`.
-  The [database cookbook](../src/db/db.test.ts) owns its own table. Storage doesn't need the gallery.
+  The [database cookbook](../src/db/tests/drizzle.test.ts) owns its own table. Storage doesn't need the gallery.
   Keep `test:s3` with storage. Its [download check](../tests/browser/storage.browser.ts) doesn't need the gallery.
   Backups can use S3 even without uploads. Backup tests and local mail also use `emulates`.
 - To remove sign-in, follow `bun run inspect createAuth`. Remove its startup settings, router registration, account navigation,

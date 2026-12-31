@@ -3,8 +3,8 @@ import { expect, test } from "bun:test";
 import { createServer } from "emulates/s3/server";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { createS3Storage } from "../../src/lib/bun-storage";
-import { createBackupProject } from "../../tests/support/backup-project";
+import { createS3Storage } from "../../../src/lib/bun-storage";
+import { createBackupProject } from "../../../tests/support/backup-project";
 
 test("back up on one machine and inspect a separate copy using different S3 credentials", async () => {
     const server = await createServer({

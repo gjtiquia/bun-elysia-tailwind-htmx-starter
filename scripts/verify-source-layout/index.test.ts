@@ -39,6 +39,30 @@ test("allow new features and package internals without requiring unused director
     expect(withLogger.exitCode).toBe(0);
 });
 
+test("pair examples with their implementation and allow named suites in tests/", async () => {
+    const cwd = createTestDirectory();
+    for (const file of [
+        "src/db/connection.ts",
+        "src/db/connection.test.ts",
+        "src/db/tests/connection-paths.test.ts",
+        "src/features/books/Cover.tsx",
+        "src/features/books/Cover.test.ts",
+        "src/lib/logger/tests/fixtures/message.ts",
+        "scripts/export/index.mts",
+        "scripts/export/index.test.cts",
+        "scripts/export/tests/s3.test.ts",
+        "tests/http/books.test.ts",
+        "migrations/20260102030405-example/migration.test.ts",
+        "eslint/errors/no-raw-catch.config.ts",
+        "eslint/errors/no-raw-catch.test.ts",
+    ]) {
+        await Bun.write(join(cwd, file), "");
+    }
+
+    const result = await Bun.$`bun ${entry}`.cwd(cwd).quiet().nothrow();
+    expect(result.exitCode, result.stderr.toString()).toBe(0);
+});
+
 test("a file cannot stand in for an approved directory or vice versa", async () => {
     const cwd = createTestDirectory();
     await Bun.write(join(cwd, "src/features"), "");

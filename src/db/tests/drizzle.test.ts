@@ -2,9 +2,9 @@ import { expect, onTestFinished, test } from "bun:test";
 import { desc, eq } from "drizzle-orm";
 import { int, sqliteTable } from "drizzle-orm/sqlite-core";
 import { join } from "node:path";
-import { createTestDirectory } from "../../tests/support/test-directory";
-import { tryCatchAsync } from "../lib/try-catch";
-import { openDatabaseAsync, type Database } from "./index";
+import { createTestDirectory } from "../../../tests/support/test-directory";
+import { tryCatchAsync } from "../../lib/try-catch";
+import { openDatabaseAsync, type Database } from "../index";
 
 // These examples should still run after removing every application table.
 const scoresTable = sqliteTable("scores", {

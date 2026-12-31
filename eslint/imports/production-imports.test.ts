@@ -5,6 +5,7 @@ test.each([
     "src/routes/api/count-export.ts",
     "src/features/books/scripts/index.mts",
     "src/db/index.ts",
+    "scripts/export/index.ts",
     "src/lib/bun-storage/index.cts",
 ])("keep test dependencies out of %s", async (path) => {
     const messages = await lintSourceAsync(
@@ -32,16 +33,17 @@ test.each([
     }
 });
 
-test.each(["src/db/db.test.ts", "src/features/books/tests/setup.ts"])(
-    "allow test helpers in %s",
-    async (path) => {
-        const messages = await lintSourceAsync(
-            path,
-            `
+test.each([
+    "src/db/connection.test.ts",
+    "src/features/books/tests/setup.ts",
+    "scripts/export/tests/s3.test.ts",
+])("allow test helpers in %s", async (path) => {
+    const messages = await lintSourceAsync(
+        path,
+        `
             import { expect } from "bun:test";
             import "../../tests/support/test-directory";
         `,
-        );
-        expect(messages).toEqual([]);
-    },
-);
+    );
+    expect(messages).toEqual([]);
+});

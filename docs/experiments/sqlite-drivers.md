@@ -24,7 +24,8 @@ driver with an existing file, preserve its journal mode and request exact 64-bit
   let SQLite enforce [read/write without creation](https://sqlite.org/uri.html#recognized_query_parameters).
   Checking existence once wasn't enough: the pool can open another connection after the file moves.
 - Resolve symlinks before converting the path to a URL. For `link/../scores.sqlite`, normalizing `..` first opened
-  the wrong database. [Tests](../../src/db/connection.test.ts) cover this, literal URL characters and a later pool open.
+  the wrong database.
+  [Path tests](../../src/db/tests/connection-paths.test.ts) cover this, literal URL characters and a later pool open.
   Recheck URI handling when upgrading the driver.
 - Drizzle's `tx.run()` created only the first of two tables in one SQL string. The libSQL transaction's
   `executeMultiple()` ran the full script and closing it without committing rolled the changes back.
@@ -39,6 +40,6 @@ The other writer still committed. In a separate in-memory libSQL probe, the erro
 A run of 40 concurrent HTTP increments returned 40 successes and a final count of 40.
 Concurrent requests don't guarantee overlapping transactions, so this doesn't contradict the direct test.
 
-Run `bun test src/db` for the [file-backed examples](../../src/db/db.test.ts).
+Run `bun test src/db` for the [file-backed examples](../../src/db/tests/drizzle.test.ts).
 If a driver changes its async transaction support, repeat the rollback and competing-writer checks before switching.
 A synchronous callback is still an option for an application that deliberately uses synchronous queries throughout.

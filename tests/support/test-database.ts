@@ -7,11 +7,16 @@ import { openDatabaseAsync } from "../../src/db";
 const template = buildTemplate();
 
 export async function createTestDatabaseAsync(directory: string) {
-    const filename = join(directory, "test.sqlite");
-    writeFileSync(filename, template);
+    const filename = createTestDatabaseFile(directory);
     const { data: db, error } = await openDatabaseAsync(filename);
     if (error) throw error;
     return db;
+}
+
+export function createTestDatabaseFile(directory: string) {
+    const filename = join(directory, "test.sqlite");
+    writeFileSync(filename, template);
+    return filename;
 }
 
 function buildTemplate() {

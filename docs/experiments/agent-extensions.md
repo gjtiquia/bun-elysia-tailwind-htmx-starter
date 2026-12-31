@@ -19,7 +19,7 @@ Don't count unbuilt assets in a pre-build snapshot as defects.
 
 ## First drafts and handoffs
 
-- Three independent implementations ran with the original starter, then an extra [database example](../../src/db/db.test.ts)
+- Three independent implementations ran with the original starter, then a [database example](../../src/db/tests/drizzle.test.ts)
   alone, then the example plus an early lint config. All three returned a query chain directly from the list service.
   All three re-read and replaced the list on success. One also replaced the form on removal.
   All three passed their eventual tests. The initial lint rules missed both patterns.

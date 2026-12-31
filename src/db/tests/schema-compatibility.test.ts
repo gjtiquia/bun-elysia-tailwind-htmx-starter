@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { copyFileSync } from "node:fs";
 import { join } from "node:path";
-import { createDatabaseProject } from "../../tests/support/database-project";
+import { createDatabaseProject } from "../../../tests/support/database-project";
 
 const notesSchema = `
     import { sqliteTable, int, text } from "drizzle-orm/sqlite-core";

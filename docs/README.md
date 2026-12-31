@@ -17,6 +17,7 @@ Use TypeScript for root scripts, config and code under `src/`, `scripts/`, `migr
 Only the generated browser bundle and vendored HTMX are exempt from the JavaScript file check.
 [Portable packages](../src/lib/README.md) can import each other.
 ESLint checks their imports, including in tests, for dependencies on project code outside `src/lib/`.
+In `src/` and `scripts/`, [name tests](../CODE_CONVENTIONS.md#tests) after a sibling file or put them in a local `tests/` folder.
 Keep test helpers out of application imports. If both need a behavior, define it in the feature and test it from outside.
 Run `bun run test:tools` for the separate tooling suite. To focus on one behavior, add `-t "dropped Results"`.
 Reusable commands start at `scripts/<command>/index.ts`. ESLint policies live under `eslint/<concern>/`.
@@ -49,7 +50,7 @@ Keep persistent files in `data/` and the database, never in `temp/`.
 Drizzle uses libSQL with a local SQLite file. Set `DB_FILE_NAME` to a path, not a URL.
 Await queries inside the transaction and use its `tx` for related writes.
 [Why libSQL?](experiments/sqlite-drivers.md)
-See [Drizzle examples](../src/db/db.test.ts) for parallel reads, sequential writes, rollback and `SQLITE_BUSY`.
+See [Drizzle examples](../src/db/tests/drizzle.test.ts) for parallel reads, sequential writes, rollback and `SQLITE_BUSY`.
 They use the [real connection](../src/db/connection.ts) but own their table. Feature tests use the application schema.
 
 [Back up, list and restore SQLite snapshots](backups.md), including a production copy for local inspection.
@@ -62,7 +63,7 @@ before editing the schema. See the [release checklist](database-releases.md) bef
 ## Browser assets
 
 Edit [the CSS entry](../src/frontend/input.css) and [browser entry](../src/frontend/scripts/index.ts), then run `bun run build`.
-Tailwind scans TypeScript and TSX under `src/`, excluding colocated `*.test.*` files.
+Tailwind scans TypeScript and TSX under `src/`, excluding `*.test.*` files and local `tests/` folders.
 If you introduce a different template language or source root, register it in the CSS entry.
 Commit the rebuilt CSS and JS with their sources. [HTMX 4](https://four.htmx.org/docs) is vendored separately.
 When updating HTMX, review the [official skills](https://four.htmx.org/docs/editor-support/#ai-coding-assistants) too.
@@ -128,7 +129,7 @@ Anyone who can access the demo can request a link. Add access checks and upload 
 Run `bun run test:browser` for filesystem storage or `bun run test:s3` for the same tests against an in-memory S3 server.
 [The test server](../tests/browser/server.ts) uses a fresh database and disposable storage for each run.
 Neither command needs a storage switch or your S3 settings.
-[Backup command tests](../scripts/db-backup/s3.test.ts) also run against the emulator as part of `bun run test:tools`.
+[Backup command tests](../scripts/db-backup/tests/s3.test.ts) also run against the emulator as part of `bun run test:tools`.
 The [storage test](../tests/browser/storage.browser.ts) requests a file from a test-only endpoint, even without the gallery.
 The S3 run exercises Bun's client and signed downloads, not compatibility with a specific provider.
 See [what we tried with three S3 servers](experiments/s3-emulators.md).

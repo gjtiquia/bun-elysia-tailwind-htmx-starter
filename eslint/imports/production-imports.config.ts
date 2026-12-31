@@ -13,7 +13,7 @@ export const testImports = [
 ];
 
 export const productionImportsConfig: FlatConfig.Config = {
-    files: ["src/**/*.{ts,tsx,mts,cts}"],
+    files: ["{src,scripts}/**/*.{ts,tsx,mts,cts}"],
     rules: {
         "no-restricted-imports": ["error", { patterns: testImports }],
     },

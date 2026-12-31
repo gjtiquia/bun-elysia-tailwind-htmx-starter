@@ -59,7 +59,8 @@ then tried both a continuous migration history and an intervening push.
 
 Even `push --explain --output json` returned `missing_hints` instead of the plan for a populated extra column.
 Rather than automatically confirm data loss, [startup](../../src/db/validate-database.ts) plans on a temporary
-schema-only database. [Regression tests](../../src/db/validate-database.test.ts) exercise the installed CLI and check writes.
+schema-only database.
+[Regression tests](../../src/db/tests/schema-compatibility.test.ts) exercise the installed CLI and check writes.
 
 Startup tolerates independent tables, plain non-unique column indexes, optional columns and simple literal defaults.
 It rejects ambiguous plans, rebuilds and new child tables with foreign keys.
