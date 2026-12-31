@@ -78,6 +78,18 @@ See [why](experiments/browser-navigation.md#deployment-and-watcher-checks).
 Open `/prefetch` to [compare static HTML, a live count and server-rendered pages](research/navigation-prefetching.md).
 Don't prefetch the entire navigation: [even a no-store response can be used at click time](experiments/browser-navigation.md).
 
+## Real-time examples
+
+Open `/realtime` in two tabs and choose different transports. Send a message and compare the requests in the Network panel.
+
+- [Polling](../src/routes/api/realtime/messages.ts) checks for updates every 3 seconds and sends messages by HTTP POST.
+- [Server-sent events](../src/routes/api/realtime/events.ts) stream updates as they happen. Sending still uses HTTP POST.
+- [WebSocket](../src/routes/api/realtime/_router.ts) carries messages in both directions.
+
+The [browser](../src/features/realtime/scripts/realtime.ts) gets the same [20-message snapshot](../src/features/realtime/chat.ts)
+on each update or reconnect. It's a public, single-process demo. Names are anonymous labels, not verified identities.
+Remove it before deployment unless you want anyone who can reach the app to read and post messages.
+
 ## Image uploads
 
 On `/images`, choose a large photo. Compare the preview, dimensions and bytes before clicking Upload.

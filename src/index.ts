@@ -2,6 +2,7 @@ import "dotenv/config";
 import { createAuthConfig } from "../auth.config";
 import { createEmailService } from "../email.config";
 import { createAuth } from "./features/auth/service";
+import { createChat, startServerMessages } from "./features/realtime/chat";
 import { createDatabaseAsync } from "./db";
 import { requiredEnv } from "./lib/env";
 import { logger } from "./lib/logger";
@@ -40,6 +41,7 @@ if (!process.env.VERSION) {
 // for invalidating static file cache
 logger.log("🦊 VERSION:", process.env.VERSION);
 
+const chat = createChat();
 const preferredPort = Number(process.env.PORT ?? 3000);
 const serverError = listenOnPort(
     preferredPort,
@@ -50,12 +52,9 @@ const serverError = listenOnPort(
         ];
         const authConfig = createAuthConfig(port, origins);
         const auth = createAuth(db, email, authConfig);
-        const app = router(db, storage, auth, environment);
-        if (devHosts) {
-            listenOnHosts(port, devHosts.listeners, app.handle);
-        } else {
-            app.listen({ hostname: "127.0.0.1", port, reusePort: false });
-        }
+        listenOnHosts(port, devHosts?.listeners ?? ["127.0.0.1"], () =>
+            router(db, storage, auth, chat, environment),
+        );
         logger.log(`🦊 Elysia is running at ${origins.join(", ")}`);
     },
     process.env.DEV_PORT_FILE,
@@ -66,3 +65,5 @@ if (serverError) {
     logger.error("Server startup failed", serverError);
     process.exit(1);
 }
+
+startServerMessages(chat);

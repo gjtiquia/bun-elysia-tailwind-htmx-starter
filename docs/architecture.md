@@ -158,6 +158,8 @@ Start with the feature folder and follow its imports. The examples are ordinary 
   To retire all of Prefetch, remove `src/features/prefetch/`, `src/routes/prefetch/`,
   `src/routes/fragments/prefetch/`, both browser initializers, the main link, registrations and prefetch tests.
   The browser sign-in helper still serves the Account tests.
+- To remove Real-time, delete its feature, page and API folders, links, registrations, browser initializer and tests.
+  Follow `bun run inspect createChat` to remove the shared room and its timer from startup and test fixtures.
 - Keep [completed migrations](../migrations/README.md) independent of feature code. Retiring a page doesn't retire database history.
 - Check table consumers with `bun run inspect counterTable` or `bun run inspect imagesTable`.
   The [database cookbook](../src/db/tests/drizzle.test.ts) owns its own table. Storage doesn't need the gallery.

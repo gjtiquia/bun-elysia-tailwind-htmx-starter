@@ -6,6 +6,7 @@ import * as signIn from "./sign-in";
 import * as home from "./index";
 import * as counter from "./counter";
 import * as images from "./images";
+import realtime from "./realtime/_router";
 import prefetch from "./prefetch/_router";
 
 export default function router(db: Database, auth: Auth) {
@@ -15,5 +16,6 @@ export default function router(db: Database, auth: Auth) {
         .get("/images", () => images.GET(db))
         .get("/account", ({ request }) => account.GET(auth, request))
         .get("/sign-in", ({ request }) => signIn.GET(auth, request))
-        .use(prefetch(db, auth));
+        .use(prefetch(db, auth))
+        .use(realtime());
 }

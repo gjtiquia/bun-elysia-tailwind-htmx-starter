@@ -13,6 +13,7 @@ import type { Database } from "./db";
 import { logger } from "./lib/logger";
 import type { Storage } from "./lib/bun-storage";
 import type { Auth } from "./features/auth/service";
+import type { Chat } from "./features/realtime/chat";
 import pages from "./routes/_router";
 import api from "./routes/api/_router";
 import fragments from "./routes/fragments/_router";
@@ -21,6 +22,7 @@ export default function router(
     db: Database,
     storage: Storage,
     auth: Auth,
+    chat: Chat,
     environment: string | undefined,
 ) {
     const app = new Elysia();
@@ -80,7 +82,7 @@ export default function router(
             // docs: https://elysiajs.com/plugins/html.html
             .use(html())
             .use(pages(db, auth))
-            .use(api(db, storage, auth))
+            .use(api(db, storage, auth, chat))
             .use(fragments(db, storage))
     );
 }

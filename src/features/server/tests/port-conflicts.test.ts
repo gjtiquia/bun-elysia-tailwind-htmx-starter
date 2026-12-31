@@ -17,13 +17,13 @@ test.skipIf(!loopbacks.includes("[::1]"))(
             fetch: () => new Response("busy"),
         });
         using warning = spyOn(logger, "warn").mockImplementation(() => {});
-        const app = new Elysia().get("/", () => "ready");
-        const servers: Bun.Server<undefined>[] = [];
+        const createApp = () => new Elysia().get("/", () => "ready");
+        const servers: Bun.Server<unknown>[] = [];
         const blockedPort = Number(blocker.url.port);
 
         try {
             const error = listenOnPort(blockedPort, "development", (port) => {
-                servers.push(...listenOnHosts(port, loopbacks, app.handle));
+                servers.push(...listenOnHosts(port, loopbacks, createApp));
             });
             expect(error).toBeNull();
             const port = Number(servers[0]?.url.port);

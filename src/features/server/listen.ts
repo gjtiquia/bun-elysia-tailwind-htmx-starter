@@ -1,3 +1,4 @@
+import type { AnyElysia } from "elysia";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { networkInterfaces } from "node:os";
 import { logger } from "../../lib/logger";
@@ -6,19 +7,17 @@ import { tryCatchSync } from "../../lib/try-catch";
 export function listenOnHosts(
     port: number,
     hosts: readonly string[],
-    fetch: (request: Request) => Response | Promise<Response>,
+    createApp: () => AnyElysia,
 ) {
-    const servers: Bun.Server<undefined>[] = [];
+    const servers: Bun.Server<unknown>[] = [];
     for (const hostname of hosts) {
-        const { data, error } = tryCatchSync(() =>
-            Bun.serve({
-                hostname,
-                port,
-                fetch,
-                reusePort: false,
-                idleTimeout: 30,
-            }),
-        );
+        // Upgrades need the Elysia server that accepted this connection, not just app.handle.
+        const { data, error } = tryCatchSync(() => {
+            const app = createApp();
+            app.listen({ hostname, port, reusePort: false });
+            if (!app.server) throw new Error("Missing server");
+            return app.server;
+        });
         if (error) {
             for (const server of servers) {
                 server.stop(true).catch((stopError: unknown) => {

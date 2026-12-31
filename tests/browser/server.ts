@@ -3,6 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createTestDatabaseAsync } from "../support/test-database";
 import { createServer as createMailbox } from "emulates/resend/server";
+import { Elysia } from "elysia";
+import {
+    createChat,
+    startServerMessages,
+} from "../../src/features/realtime/chat";
 import { createAuth } from "../../src/features/auth/service";
 import { createEmail } from "../../src/features/email/service";
 import router from "../../src/router";
@@ -21,18 +26,20 @@ const storage = await createTestStorageAsync();
 const mailbox = await createMailbox();
 const email = createEmail("re_fixture", "starter@example.test", mailbox.url);
 // Bind first so the OS chooses an available port for this test run.
-const server = Bun.serve({
+const listener = new Elysia().listen({
     hostname: "127.0.0.1",
     port: Number(process.env.BROWSER_TEST_PORT ?? 0),
     reusePort: false,
-    fetch: (request) => app.handle(request),
 });
+const server = listener.server;
+if (!server) throw new Error("Missing test server");
 const auth = createAuth(db, email, {
     origin: server.url.origin,
     secret: crypto.randomUUID(),
     isRateLimitEnabled: false,
 });
-const app = router(db, storage, auth, process.env.NODE_ENV);
+const chat = createChat();
+const app = router(db, storage, auth, chat, process.env.NODE_ENV);
 
 // Test server only: exercise storage even when the app has no file routes.
 app.get("/api/test-download", async () => {
@@ -45,6 +52,8 @@ app.get("/api/test-download", async () => {
     });
 });
 
+listener.use(app).compile();
+startServerMessages(chat);
 console.log("Ready:", server.url.origin, mailbox.url);
 
 async function createTestStorageAsync() {

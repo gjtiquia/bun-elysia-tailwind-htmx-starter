@@ -18,6 +18,9 @@ export function Navigation() {
             <a class="underline" href="/prefetch">
                 Prefetch
             </a>
+            <a class="underline" href="/realtime">
+                Real-time
+            </a>
         </nav>
     );
 }

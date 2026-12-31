@@ -1,3 +1,4 @@
+import { createChat } from "../../src/features/realtime/chat";
 import { createAuth } from "../../src/features/auth/service";
 import type { Email } from "../../src/features/email/service";
 import { onTestFinished } from "bun:test";
@@ -28,5 +29,11 @@ export async function createTestAppAsync(
         trustedOrigins: options?.trustedOrigins,
         isRateLimitEnabled: options?.isRateLimitEnabled ?? false,
     });
-    return { app: router(db, storage, auth, environment), db, storage };
+    const chat = createChat();
+    return {
+        app: router(db, storage, auth, chat, environment),
+        db,
+        storage,
+        chat,
+    };
 }
