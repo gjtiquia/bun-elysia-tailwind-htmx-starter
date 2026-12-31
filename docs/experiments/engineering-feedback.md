@@ -41,7 +41,7 @@ That's one consuming file but two contracts sharing a rule.
 
 The report follows TypeScript symbols through aliases and re-exports. It counts identifier uses, not function calls.
 A value use takes precedence over type-only uses in the same file. Tests don't add production consumers.
-The current report also checks `scripts/` and `eslint/` alongside `src/`, `tests/` and `*.config.ts`.
+The current report also checks `scripts/`, `migrations/` and `eslint/` alongside `src/`, `tests/` and `*.config.ts`.
 The feature comparison only knows `src/features/<name>/`.
 Namespace property access works, but passing a whole namespace around, runtime lookup or side effects can hide relationships.
 Zero external uses doesn't mean dead code. Search for the symbol and check the entry points before deleting anything.

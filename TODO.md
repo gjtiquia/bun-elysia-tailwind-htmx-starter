@@ -1,4 +1,8 @@
-- migrations...?
-- ui consistencies...? want to encourage consistent ui without forcing a ui framework or theme
+- tests naming conventions
+    - same name - relevant happy cases
+    - super edge cases - different name and put under /tests
+- ui consistencies...?
+    - want to encourage consistent ui without forcing a ui framework or theme
+    - tho is often case by case... what helps is a consistent design language / toolbox tho
 - web sockets...?
 - stripe integration...?

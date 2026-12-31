@@ -58,7 +58,7 @@ If there's nothing to return on success, an `Error | null` can suffice, as in [f
 - Distinguish failures when the caller responds differently. The [image service](../src/features/images/service.ts)
   returns `"invalid-image"` or the original `Error`. The [handler](../src/routes/fragments/images/upload.tsx)
   chooses HTTP status and user feedback.
-- Return failures directly from application code. Call functions like [runBackfillsAsync](../src/db/backfill.ts)
+- Return failures directly from application code. Call functions like [validateDatabaseAsync](../src/db/validate-database.ts)
   directly and check their returned error. Don't throw just to catch it in the caller.
 - Use `tryCatchSync(() => ...)` and `tryCatchAsync(() => ...)` to handle throwing platform and library APIs.
   Start the operation inside the callback so the wrapper catches both immediate throws and promise rejections.
@@ -158,6 +158,7 @@ Start with the feature folder and follow its imports. The examples are ordinary 
   To retire all of Prefetch, remove `src/features/prefetch/`, `src/routes/prefetch/`,
   `src/routes/fragments/prefetch/`, both browser initializers, the main link, registrations and prefetch tests.
   The browser sign-in helper still serves the Account tests.
+- Keep [completed migrations](../migrations/README.md) independent of feature code. Retiring a page doesn't retire database history.
 - Check table consumers with `bun run inspect counterTable` or `bun run inspect imagesTable`.
   The [database cookbook](../src/db/db.test.ts) owns its own table. Storage doesn't need the gallery.
   Keep `test:s3` with storage. Its [download check](../tests/browser/storage.browser.ts) doesn't need the gallery.

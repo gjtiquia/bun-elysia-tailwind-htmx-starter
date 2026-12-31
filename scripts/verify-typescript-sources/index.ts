@@ -6,7 +6,7 @@ const browserAssets = new Set([
 
 const patterns = [
     "*.{js,jsx,mjs,cjs}",
-    "{src,scripts,tests,eslint}/**/*.{js,jsx,mjs,cjs}",
+    "{src,scripts,migrations,tests,eslint}/**/*.{js,jsx,mjs,cjs}",
 ];
 const unexpected: string[] = [];
 for (const pattern of patterns) {

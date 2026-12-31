@@ -61,10 +61,17 @@ test("search root configuration exports and their consumers", async () => {
         join(cwd, "storage.config.test.ts"),
         'import { createBackupStorage } from "./storage.config"; createBackupStorage();',
     );
+    await Bun.write(
+        join(cwd, "migrations/20260102030405-move-files/01-copy.ts"),
+        'import { createBackupStorage } from "../../storage.config"; createBackupStorage();',
+    );
     const report = await Bun.$`bun ${entry} storage.config.ts`.cwd(cwd).text();
     expect(report).toContain(
-        "storage.config.ts#createBackupStorage (production files: 1)",
+        "storage.config.ts#createBackupStorage (production files: 2)",
     );
     expect(report).toContain("value scripts/backup.ts ×1");
+    expect(report).toContain(
+        "value migrations/20260102030405-move-files/01-copy.ts ×1",
+    );
     expect(report).toContain("test storage.config.test.ts ×1");
 });

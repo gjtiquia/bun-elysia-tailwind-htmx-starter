@@ -62,8 +62,11 @@ bun run test:s3
 # preview schema changes
 bun run db:validate
 
-# push schema to db.sqlite
+# apply reviewed changes to the configured database
 bun run db:push
+
+# capture the starting schema for a manual migration, before editing schema.ts
+bun run db:migration:scaffold <name>
 
 # start Drizzle Studio
 bun run db:studio
@@ -98,6 +101,7 @@ journalctl -u myapp -u caddy -f
 - [extend or remove the examples](./docs/architecture.md)
 - [sign in and configure real email](./docs/authentication.md)
 - [switch to S3](./docs/README.md#storage)
+- [change a populated database](./migrations/README.md)
 - [back up and restore a database](./docs/backups.md)
 - [engineering references](./docs/references/README.md)
 

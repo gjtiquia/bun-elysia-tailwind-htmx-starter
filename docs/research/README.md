@@ -3,6 +3,7 @@
 Compare options for a specific project question before committing to one. Link the sources and say which constraints matter.
 A comparison needn't become a permanent requirement.
 
+- [SQLite primary keys](sqlite-primary-keys.md): when should a table use an integer, `AUTOINCREMENT` or a UUID?
 - [Navigation prefetching](navigation-prefetching.md): when should a link start loading before the click?
 - [Sign-in and local email](authentication-options.md): which account lifecycle fits, and where should we substitute local services?
 

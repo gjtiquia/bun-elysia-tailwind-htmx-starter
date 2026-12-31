@@ -15,6 +15,21 @@ then throw. Catch the rejection outside the transaction and read the table. Seei
   A separate check updated an existing value, threw and recovered the previous value.
   We also reopened a file in a new process and read the committed count.
 
+## Can a migration use the same connection code?
+
+Yes. [The opener](../../src/db/connection.ts) doesn't import the current schema. A migration can use the same
+driver with an existing file, preserve its journal mode and request exact 64-bit integers.
+
+- `@libsql/client` 0.18.0 rejected a top-level `?mode=rw`. Encoding the SQLite file URI as the client's path
+  let SQLite enforce [read/write without creation](https://sqlite.org/uri.html#recognized_query_parameters).
+  Checking existence once wasn't enough: the pool can open another connection after the file moves.
+- Resolve symlinks before converting the path to a URL. For `link/../scores.sqlite`, normalizing `..` first opened
+  the wrong database. [Tests](../../src/db/connection.test.ts) cover this, literal URL characters and a later pool open.
+  Recheck URI handling when upgrading the driver.
+- Drizzle's `tx.run()` created only the first of two tables in one SQL string. The libSQL transaction's
+  `executeMultiple()` ran the full script and closing it without committing rolled the changes back.
+  Neither the client nor the transaction supported `using`, so we close them in `finally`.
+
 ## What WAL changes
 
 With WAL enabled, independent reads saw committed data while another transaction was writing.

@@ -39,7 +39,7 @@ export const starterRules = {
 const restrictedSyntax = [noRawCatch, asyncNaming, environmentDump];
 const tests = ["**/*.test.*", "**/tests/**"];
 const source = [
-    "{src,scripts,eslint}/**/*.{ts,tsx,mts,cts}",
+    "{src,scripts,migrations,eslint}/**/*.{ts,tsx,mts,cts}",
     "*.{ts,tsx,mts,cts}",
 ];
 

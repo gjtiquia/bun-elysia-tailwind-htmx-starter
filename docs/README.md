@@ -13,15 +13,16 @@ Use `bun test` while iterating. Run `bun run check` before review and the separa
 After the automated checks pass, use the printed [checklist](../tests/REVIEW_CHECKLIST.md) to review your changes.
 Run `bun run lint` for [TypeScript sources](../scripts/verify-typescript-sources/index.ts),
 [source layout](../scripts/verify-source-layout/index.ts) and [ESLint](../eslint.config.ts).
-Use TypeScript for root scripts, config and code under `src/`, `scripts/`, `eslint/` and `tests/`, including the tools themselves.
+Use TypeScript for root scripts, config and code under `src/`, `scripts/`, `migrations/`, `eslint/` and `tests/`.
 Only the generated browser bundle and vendored HTMX are exempt from the JavaScript file check.
 [Portable packages](../src/lib/README.md) can import each other.
 ESLint checks their imports, including in tests, for dependencies on project code outside `src/lib/`.
 Keep test helpers out of application imports. If both need a behavior, define it in the feature and test it from outside.
 Run `bun run test:tools` for the separate tooling suite. To focus on one behavior, add `-t "dropped Results"`.
-Each command lives under `scripts/<command>/` with an `index.ts`. ESLint policies live under `eslint/<concern>/`.
+Reusable commands start at `scripts/<command>/index.ts`. ESLint policies live under `eslint/<concern>/`.
+Use numbered scripts under `migrations/` for [one-off database changes](../migrations/README.md).
 Give each custom rule a `<rule-id>.rule.ts` file and a sibling `<rule-id>.test.ts`.
-[Bun](../bunfig.toml) skips these folders during `bun test`. The tooling command searches both recursively.
+[Bun](../bunfig.toml) skips these folders during `bun test`. The tooling command searches all three recursively.
 [Why the tests moved](experiments/tool-ownership.md)
 
 ESLint flags whole environment dumps and [internal errors in HTTP responses](../eslint/errors/no-error-response.test.ts).
@@ -29,7 +30,7 @@ It checks direct uses, not data flow through helpers or intermediate strings. Te
 
 Before extracting or moving code, run `bun run inspect GalleryItem` or pass a path like `src/features/images`.
 The [report](../scripts/inspect-consumers/index.ts) searches the original declaration's path or name, not import aliases.
-Use `src/` for application exports, `eslint/` and `scripts/` for tooling, or a root config such as `storage.config.ts`.
+Use `src/` for application exports, `eslint/`, `scripts/` or `migrations/` for tooling, or a root config like `storage.config.ts`.
 It counts distinct external files and shows reference counts, local use, tests and type-only consumers separately.
 Without a search it shows uses between feature folders and single-consumer exports in `lib/`, `shared/` or `model.ts`.
 One consumer is a reason to look, not a reason to inline. A route, component or independently testable rule can still belong apart.
@@ -49,12 +50,14 @@ Drizzle uses libSQL with a local SQLite file. Set `DB_FILE_NAME` to a path, not 
 Await queries inside the transaction and use its `tx` for related writes.
 [Why libSQL?](experiments/sqlite-drivers.md)
 See [Drizzle examples](../src/db/db.test.ts) for parallel reads, sequential writes, rollback and `SQLITE_BUSY`.
-They use the [real connection](../src/db/index.ts) but own their table. Feature tests use the application schema.
+They use the [real connection](../src/db/connection.ts) but own their table. Feature tests use the application schema.
 
 [Back up, list and restore SQLite snapshots](backups.md), including a production copy for local inspection.
 
-Declare all application tables directly in [the schema](../src/db/schema.ts). The server refuses to start with pending changes.
-Review `bun run db:validate` before applying `bun run db:push` to your local database. Removing a table can delete data.
+Declare all application tables in [the current schema](../src/db/schema.ts).
+Review `bun run db:validate` before `bun run db:push`. Startup tolerates some additions but never applies a migration.
+If the change needs a [manual migration](../migrations/README.md), run `bun run db:migration:scaffold <name>`
+before editing the schema. See the [release checklist](database-releases.md) before changing a live database.
 
 ## Browser assets
 

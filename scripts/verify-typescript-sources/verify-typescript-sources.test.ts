@@ -18,6 +18,7 @@ test("report every JavaScript source, even an empty file outside ESLint's inputs
     const invalid = [
         "other.config.cjs",
         "scripts/sub/export.mjs",
+        "migrations/20260102030405-example/01-expand.js",
         "eslint/rules/extra.js",
         "src/frontend/public/extra.js",
         "tests/ui.jsx",

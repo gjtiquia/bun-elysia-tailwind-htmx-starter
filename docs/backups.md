@@ -1,7 +1,7 @@
 # Back up and restore SQLite
 
 Run these commands from the project root. They use `DB_FILE_NAME` and
-[backup storage](../storage.config.ts), not the web server, Drizzle schema push or startup backfills.
+[backup storage](../storage.config.ts), not the web server or a schema push. [Migrations](../migrations/README.md) are separate.
 A snapshot contains database rows, not uploaded files. Protect it like the original.
 [What we tested](experiments/sqlite-backups.md)
 

@@ -119,7 +119,8 @@ function toProjectPath(file: ts.SourceFile) {
 
 function isSource(file: string) {
     return (
-        /^(src|scripts|eslint)\//.test(file) || /^[^/]+\.config\.ts$/.test(file)
+        /^(src|scripts|migrations|eslint)\//.test(file) ||
+        /^[^/]+\.config\.ts$/.test(file)
     );
 }
 

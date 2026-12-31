@@ -1,9 +1,8 @@
 import { expect, test } from "bun:test";
-import { existsSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { createTestDirectory } from "../../tests/support/test-directory";
+import { createDatabaseProject } from "../../tests/support/database-project";
 
-const databaseModule = JSON.stringify(join(import.meta.dir, "index.ts"));
 const testDatabaseModule = JSON.stringify(
     join(import.meta.dir, "../../tests/support/test-database.ts"),
 );
@@ -37,40 +36,3 @@ test("test template creation never pushes to the development database with doten
     expect(readFileSync(developmentDatabase)).toHaveLength(0);
     expect(result.exitCode, result.stderr).toBe(0);
 });
-
-function createDatabaseProject() {
-    const cwd = createTestDirectory();
-    for (const name of [
-        "package.json",
-        "drizzle.config.ts",
-        "node_modules",
-        "src",
-    ]) {
-        symlinkSync(join(import.meta.dir, "../..", name), join(cwd, name));
-    }
-
-    function run(args: string[], env?: Record<string, string>) {
-        const result = Bun.spawnSync([process.execPath, ...args], {
-            cwd,
-            env: { PATH: process.env.PATH, TMPDIR: cwd, ...env },
-        });
-        return { exitCode: result.exitCode, stderr: result.stderr.toString() };
-    }
-
-    function start(filename: string, env?: Record<string, string>) {
-        return run(
-            [
-                "--eval",
-                `
-            import { createDatabaseAsync } from ${databaseModule};
-            const { data, error } = await createDatabaseAsync(${JSON.stringify(filename)});
-            if (error) throw error;
-            data.$client.close();
-        `,
-            ],
-            env,
-        );
-    }
-
-    return { cwd, run, start };
-}
