@@ -3,7 +3,13 @@ import { parse, type ParsedPath } from "node:path";
 
 const sourceDirectories = ["db", "features", "frontend", "lib", "routes"];
 const entryFiles = ["index.ts", "router.ts"];
-const portablePackages = ["bun-storage", "env", "logger", "try-catch"];
+const portablePackages = [
+    "bun-storage",
+    "env",
+    "logger",
+    "resend-email",
+    "try-catch",
+];
 
 for (const entry of readdirSync("src", { withFileTypes: true })) {
     if (entry.isFile() && entry.name === ".DS_Store") continue;

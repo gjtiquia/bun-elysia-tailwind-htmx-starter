@@ -9,7 +9,7 @@ import {
     startServerMessages,
 } from "../../src/features/realtime/chat";
 import { createAuthService } from "../../src/features/auth/service";
-import { createEmailService } from "../../src/features/email/service";
+import { createEmailService } from "../../src/lib/resend-email";
 import router, { type Services } from "../../src/router";
 import { createFileResponseAsync } from "../../src/lib/bun-storage/file-response";
 import {

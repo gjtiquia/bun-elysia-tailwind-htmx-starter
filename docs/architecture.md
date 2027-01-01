@@ -44,8 +44,8 @@ Keep Elysia's context in `_router.ts`. Pass validated bodies directly as `inputs
 ## Add a feature
 
 Keep the top level of `src/` stable. Add application capabilities under `src/features/<name>/`,
-including ones without a UI like [server startup](../src/features/server/) and [email](../src/features/email/).
-Reserve [src/lib/](../src/lib/README.md) for explicitly approved portable packages.
+including ones without a UI like [server startup](../src/features/server/).
+Reserve [src/lib/](../src/lib/README.md) for explicitly approved portable packages like [resend-email](../src/lib/resend-email/).
 
 Start with the [counter service](../src/features/counter/service.ts). A feature's `service.ts` exposes operations to handlers
 and components. It can query Drizzle directly. Keep HTTP status codes, headers and response selection in the routes.

@@ -48,7 +48,7 @@ The startup warning confirms you're using the real API. Use your own test recipi
 Keep logs private: the SDK prints failed provider responses outside production.
 
 [Email configuration](../email.config.ts) selects the API and sender.
-The [email service](../src/features/email/service.ts) accepts a recipient, subject, text and HTML.
+The [email service](../src/lib/resend-email/README.md) accepts a recipient, subject, text and HTML.
 It returns an error or null; acceptance is not [proof of delivery](references/transactional-email.md).
 The [code email](../src/features/auth/code-email.ts) belongs to auth, not to the sender.
 

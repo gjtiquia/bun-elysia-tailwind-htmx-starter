@@ -5,7 +5,7 @@ import { createAuthService } from "../../src/features/auth/service";
 import {
     createEmailService,
     type EmailService,
-} from "../../src/features/email/service";
+} from "../../src/lib/resend-email";
 import {
     createChatService,
     type ChatService,

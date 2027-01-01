@@ -10,7 +10,7 @@ import {
     verificationTable,
 } from "../../db/schema";
 import { tryCatchAsync } from "../../lib/try-catch";
-import type { EmailService } from "../email/service";
+import type { EmailService } from "../../lib/resend-email";
 import { createCodeEmail } from "./code-email";
 
 export type AuthService = ReturnType<typeof createAuthService>;

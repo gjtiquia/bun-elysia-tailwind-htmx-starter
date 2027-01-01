@@ -1,5 +1,5 @@
 import { Resend } from "resend";
-import { tryCatchAsync } from "../../lib/try-catch";
+import { tryCatchAsync } from "../try-catch";
 
 export function createEmailService(
     apiKey: string,

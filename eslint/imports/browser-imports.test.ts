@@ -50,6 +50,19 @@ test("check literal runtime loads without blocking browser helpers or type queri
     expect(messages.map(({ line }) => line)).toEqual([2, 3, 4, 5, 6]);
 });
 
+test("the email sender is server-only, but its type is portable", async () => {
+    const messages = await lintSourceAsync(
+        "src/features/books/scripts/index.ts",
+        `
+        import type { EmailService } from "../../../lib/resend-email";
+        import { createEmailService } from "../../../lib/resend-email";
+        const loadAsync = () => import("../../../lib/resend-email/index.js");
+        require("../../../lib/resend-email");
+        `,
+    );
+    expect(messages.map(({ line }) => line)).toEqual([3, 4, 5]);
+});
+
 test("browser import boundaries match server modules with explicit extensions", async () => {
     const extensions = ["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"];
     const serverModules = [

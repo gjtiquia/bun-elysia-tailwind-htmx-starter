@@ -1,7 +1,7 @@
 const serverImports = [
     // A relative service.js can resolve to service.ts. Packages can ship their own service.js.
-    /^\.{1,2}\/(?:.*\/)?(?:db|bun-storage|(?:auth|email|storage)\.config|service)(?:\.(?:[cm]?[jt]s|[jt]sx))?$/i,
-    /^\.{1,2}\/(?:.*\/)?(?:db|bun-storage)\//i,
+    /^\.{1,2}\/(?:.*\/)?(?:db|bun-storage|resend-email|(?:auth|email|storage)\.config|service)(?:\.(?:[cm]?[jt]s|[jt]sx))?$/i,
+    /^\.{1,2}\/(?:.*\/)?(?:db|bun-storage|resend-email)\//i,
     /^node:/i,
     /^bun(?:$|:(?!test$))/i, // Production imports already reject static bun:test, including type imports.
     /^@libsql\//i,

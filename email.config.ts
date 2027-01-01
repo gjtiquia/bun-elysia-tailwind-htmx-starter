@@ -1,4 +1,4 @@
-import { createEmailService } from "./src/features/email/service";
+import { createEmailService } from "./src/lib/resend-email";
 import { requiredEnv } from "./src/lib/env";
 import { logger } from "./src/lib/logger";
 
