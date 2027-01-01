@@ -11,10 +11,10 @@ export interface Message {
     sentAt: string;
 }
 
-export type Chat = ReturnType<typeof createChat>;
+export type ChatService = ReturnType<typeof createChatService>;
 type Subscriber = (messages: readonly Message[]) => void;
 
-export function startServerMessages(chat: Chat) {
+export function startServerMessages(chat: ChatService) {
     return setInterval(
         chat.sendRandomNumber,
         serverIntervalSeconds * 1000,
@@ -27,7 +27,7 @@ export function getClientName(clientKey: string) {
     return `User #${id}`;
 }
 
-export function createChat() {
+export function createChatService() {
     let messages: Message[] = [];
     const subscribers = new Map<string, Subscriber>();
 

@@ -2,7 +2,7 @@ import { expect, onTestFinished, test } from "bun:test";
 import { createTestAppAsync } from "../support/test-app";
 
 test("a new release invalidates every script and stylesheet in the layout", async () => {
-    const { app } = await createTestAppAsync("production");
+    const { app } = await createTestAppAsync({ environment: "production" });
     await app.modules;
     const previousVersion = process.env.VERSION;
     onTestFinished(() => {
@@ -29,7 +29,7 @@ test("a new release invalidates every script and stylesheet in the layout", asyn
 });
 
 test("development serves watcher outputs without reusing old validators", async () => {
-    const { app } = await createTestAppAsync("development");
+    const { app } = await createTestAppAsync({ environment: "development" });
     await app.modules;
     for (const name of ["styles.css", "index.js"]) {
         const response = await app.handle(

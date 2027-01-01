@@ -1,13 +1,13 @@
 import { expect, test } from "bun:test";
 import {
-    createChat,
+    createChatService,
     getClientName,
     maxMessageLength,
     type Message,
 } from "./chat";
 
 test("a new subscriber sees the room, then messages from visitors and the server", () => {
-    const chat = createChat();
+    const chat = createChatService();
     const clientKey = crypto.randomUUID();
     expect(chat.send(clientKey, " Hi ")).toBeNull();
 
@@ -33,7 +33,7 @@ test("a new subscriber sees the room, then messages from visitors and the server
 });
 
 test("blank and oversized messages never enter the room", () => {
-    const chat = createChat();
+    const chat = createChatService();
     const clientKey = crypto.randomUUID();
     expect(chat.send(clientKey, "  ")).toBeInstanceOf(Error);
     expect(
@@ -44,7 +44,7 @@ test("blank and oversized messages never enter the room", () => {
 });
 
 test("the latest 20 messages include server posts", () => {
-    const chat = createChat();
+    const chat = createChatService();
     const clientKey = crypto.randomUUID();
     for (let i = 1; i <= 20; i++)
         expect(chat.send(clientKey, String(i))).toBeNull();

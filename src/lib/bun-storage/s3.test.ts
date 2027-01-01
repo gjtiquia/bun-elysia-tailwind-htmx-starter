@@ -1,10 +1,10 @@
 import { S3Client } from "bun";
 import { expect, onTestFinished, spyOn, test } from "bun:test";
-import { createS3Storage } from "./s3";
+import { createS3StorageService } from "./s3";
 import { createFileResponseAsync } from "./file-response";
 import { credentials } from "./tests/s3-credentials";
 
-const storage = createS3Storage({ ...credentials, prefix: "" });
+const storage = createS3StorageService({ ...credentials, prefix: "" });
 
 test.each(["inline", "attachment"] as const)(
     "presigns a short-lived %s redirect without contacting S3",
@@ -40,7 +40,10 @@ test("rejects traversal before signing an S3 key", () => {
 });
 
 test("presigns a prefixed S3 key but uses the filename in the disposition", async () => {
-    const storage = createS3Storage({ ...credentials, prefix: "backup/2026" });
+    const storage = createS3StorageService({
+        ...credentials,
+        prefix: "backup/2026",
+    });
     const { data: file, error } = storage.file("photo.jpg");
     if (error) throw error;
 
@@ -68,9 +71,9 @@ test("rejects prefixes with unsafe or empty path segments", () => {
         "back up",
         "backup%2Ftoday",
     ]) {
-        expect(() => createS3Storage({ ...credentials, prefix })).toThrow(
-            "Invalid storage prefix",
-        );
+        expect(() =>
+            createS3StorageService({ ...credentials, prefix }),
+        ).toThrow("Invalid storage prefix");
     }
 });
 

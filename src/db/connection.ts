@@ -4,7 +4,7 @@ import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { tryCatchAsync, tryCatchSync, type Result } from "../lib/try-catch";
 
-export type Database = ReturnType<typeof drizzle>;
+export type DatabaseService = ReturnType<typeof drizzle>;
 
 interface OpenDatabaseOptions {
     create?: boolean;
@@ -19,7 +19,7 @@ export async function openDatabaseAsync(
         intMode = "number",
         journalMode = "wal",
     }: OpenDatabaseOptions = {},
-): Promise<Result<Database>> {
+): Promise<Result<DatabaseService>> {
     const { data: db, error } = tryCatchSync(() => {
         const url = createDatabaseUrl(filename, create);
         return drizzle({ connection: { url, intMode } });

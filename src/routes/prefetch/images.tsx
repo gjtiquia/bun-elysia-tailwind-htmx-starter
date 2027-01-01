@@ -1,10 +1,11 @@
 import { Html } from "@elysia/html";
-import type { Database } from "../../db";
+import type { DatabaseService } from "../../db";
+import type { Services } from "../../router";
 import { Gallery } from "../../features/images/components/Gallery";
 import { PrefetchLayout } from "../../features/prefetch/layouts/PrefetchLayout";
 
-export async function GET(db: Database) {
-    const page = await (<ImagesPage db={db} />);
+export async function GET(services: Services) {
+    const page = await (<ImagesPage db={services.db} />);
     return new Response(String(page), {
         headers: {
             "content-type": "text/html; charset=utf-8",
@@ -13,7 +14,7 @@ export async function GET(db: Database) {
     });
 }
 
-function ImagesPage({ db }: { db: Database }) {
+function ImagesPage({ db }: { db: DatabaseService }) {
     return (
         <PrefetchLayout current="Images" refreshOnRestore>
             <p>

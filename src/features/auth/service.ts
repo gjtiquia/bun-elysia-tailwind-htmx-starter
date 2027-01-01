@@ -2,7 +2,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import type { createAuthConfig } from "../../../auth.config";
-import type { Database } from "../../db";
+import type { DatabaseService } from "../../db";
 import {
     accountTable,
     sessionTable,
@@ -10,14 +10,14 @@ import {
     verificationTable,
 } from "../../db/schema";
 import { tryCatchAsync } from "../../lib/try-catch";
-import type { Email } from "../email/service";
+import type { EmailService } from "../email/service";
 import { createCodeEmail } from "./code-email";
 
-export type Auth = ReturnType<typeof createAuth>;
+export type AuthService = ReturnType<typeof createAuthService>;
 
-export function createAuth(
-    db: Database,
-    email: Email,
+export function createAuthService(
+    db: DatabaseService,
+    email: EmailService,
     config: ReturnType<typeof createAuthConfig>,
 ) {
     const otpPlugin = emailOTP({

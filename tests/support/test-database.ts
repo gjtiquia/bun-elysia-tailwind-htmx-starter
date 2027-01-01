@@ -6,7 +6,7 @@ import { openDatabaseAsync } from "../../src/db";
 // Build from the real schema once. Each test gets an independent file.
 const template = buildTemplate();
 
-export async function createTestDatabaseAsync(directory: string) {
+export async function createTestDatabaseServiceAsync(directory: string) {
     const filename = createTestDatabaseFile(directory);
     const { data: db, error } = await openDatabaseAsync(filename);
     if (error) throw error;

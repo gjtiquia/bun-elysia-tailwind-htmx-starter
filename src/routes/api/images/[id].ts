@@ -1,6 +1,5 @@
-import type { Database } from "../../../db";
+import type { Services } from "../../../router";
 import { logger } from "../../../lib/logger";
-import type { Storage } from "../../../lib/bun-storage";
 import { createFileResponseAsync } from "../../../lib/bun-storage/file-response";
 import { findImageKeyAsync } from "../../../features/images/service";
 
@@ -8,11 +7,10 @@ import { findImageKeyAsync } from "../../../features/images/service";
 const signedUrlExpiresInSeconds = 60;
 
 export async function GET(
-    db: Database,
-    storage: Storage,
-    id: string,
-    disposition: "inline" | "attachment",
+    services: Services,
+    inputs: { id: string; disposition: "inline" | "attachment" },
 ) {
+    const { id, disposition } = inputs;
     const imageId = Number(id);
     const isValidId =
         /^\d+$/.test(id) && Number.isSafeInteger(imageId) && imageId > 0;
@@ -20,12 +18,12 @@ export async function GET(
         return new Response(null, { status: 404 });
     }
 
-    const key = await findImageKeyAsync(db, imageId);
+    const key = await findImageKeyAsync(services.db, imageId);
     if (!key) {
         return new Response(null, { status: 404 });
     }
 
-    const { data: file, error } = storage.file(key);
+    const { data: file, error } = services.storage.file(key);
     if (error) {
         logger.error("Failed to open image", error);
         return new Response(null, { status: 500 });

@@ -11,7 +11,7 @@ type S3StorageOptions = {
     secretAccessKey: string;
 };
 
-export function createS3Storage(options: S3StorageOptions) {
+export function createS3StorageService(options: S3StorageOptions) {
     const { prefix, ...credentials } = options;
     if (prefix !== "" && prefix.split("/").some(validateFileKey)) {
         throw new Error("Invalid storage prefix");

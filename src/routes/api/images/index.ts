@@ -1,6 +1,6 @@
-import type { Database } from "../../../db";
+import type { Services } from "../../../router";
 import { listImageMetadataAsync } from "../../../features/images/service";
 
-export function GET(db: Database) {
-    return listImageMetadataAsync(db);
+export function GET(services: Services) {
+    return listImageMetadataAsync(services.db);
 }

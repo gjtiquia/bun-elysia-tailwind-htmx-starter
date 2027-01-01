@@ -1,9 +1,9 @@
 import { S3Client } from "bun";
 import { expect, onTestFinished, spyOn, test } from "bun:test";
-import { createS3Storage } from "../s3";
+import { createS3StorageService } from "../s3";
 import { credentials } from "./s3-credentials";
 
-const storage = createS3Storage({ ...credentials, prefix: "" });
+const storage = createS3StorageService({ ...credentials, prefix: "" });
 
 test("lists direct safe filenames across pages, including a directory-only page", async () => {
     const list = spyOn(S3Client.prototype, "list");
@@ -31,7 +31,10 @@ test("lists direct safe filenames across pages, including a directory-only page"
             isTruncated: false,
         });
 
-    const storage = createS3Storage({ ...credentials, prefix: "backup/2026" });
+    const storage = createS3StorageService({
+        ...credentials,
+        prefix: "backup/2026",
+    });
     expect(await storage.listAsync()).toEqual({
         data: ["notes.txt", "snapshot"],
         error: null,

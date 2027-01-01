@@ -1,10 +1,10 @@
 import { expect, onTestFinished, test } from "bun:test";
-import { createTestDatabaseAsync } from "../../../tests/support/test-database";
+import { createTestDatabaseServiceAsync } from "../../../tests/support/test-database";
 import { createTestDirectory } from "../../../tests/support/test-directory";
 import { incrementCountAsync, readCountAsync } from "./service";
 
 test("reading the counter never increments it", async () => {
-    const db = await createTestDatabaseAsync(createTestDirectory());
+    const db = await createTestDatabaseServiceAsync(createTestDirectory());
     onTestFinished(() => db.$client.close());
 
     expect(await readCountAsync(db)).toBe(0);

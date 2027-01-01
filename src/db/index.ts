@@ -1,8 +1,10 @@
 import type { Result } from "../lib/try-catch";
-import { openDatabaseAsync, type Database } from "./connection";
+import { openDatabaseAsync, type DatabaseService } from "./connection";
 import { validateDatabaseAsync } from "./validate-database";
 
-export async function createDatabaseAsync(dbFilename: string): Promise<Result<Database>> {
+export async function createDatabaseServiceAsync(
+    dbFilename: string,
+): Promise<Result<DatabaseService>> {
     const validationError = await validateDatabaseAsync(dbFilename);
     if (validationError) return { data: null, error: validationError };
 
@@ -12,5 +14,5 @@ export async function createDatabaseAsync(dbFilename: string): Promise<Result<Da
     return { data: db, error: null };
 }
 
-export { openDatabaseAsync, type Database };
+export { openDatabaseAsync, type DatabaseService };
 export * from "./schema";

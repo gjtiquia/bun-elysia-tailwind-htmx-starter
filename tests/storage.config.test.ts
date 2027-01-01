@@ -1,5 +1,8 @@
 import { expect, onTestFinished, test } from "bun:test";
-import { createAppStorage, createBackupStorage } from "../storage.config";
+import {
+    createAppStorageService,
+    createBackupStorageService,
+} from "../storage.config";
 
 test("the same filename resolves to different S3 keys for the server and backup commands", () => {
     const settings = {
@@ -21,8 +24,8 @@ test("the same filename resolves to different S3 keys for the server and backup 
         process.env[key] = value;
     }
 
-    const files = createAppStorage();
-    const backups = createBackupStorage();
+    const files = createAppStorageService();
+    const backups = createBackupStorageService();
     expect(files.file("example.sqlite").data?.name).toBe(
         "recipes/production/files/example.sqlite",
     );

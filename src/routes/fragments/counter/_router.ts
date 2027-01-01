@@ -1,9 +1,9 @@
 import { Elysia } from "elysia";
-import type { Database } from "../../../db";
+import type { Services } from "../../../router";
 import * as increment from "./increment";
 
-export default function router(db: Database) {
+export default function router(services: Services) {
     return new Elysia({ prefix: "/counter" }).post("/increment", () =>
-        increment.POST(db),
+        increment.POST(services),
     );
 }

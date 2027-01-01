@@ -1,12 +1,11 @@
 import { Elysia, t } from "elysia";
-import type { Database } from "../../../db";
-import type { Storage } from "../../../lib/bun-storage";
+import type { Services } from "../../../router";
 import * as upload from "./upload";
 
-export default function router(db: Database, storage: Storage) {
+export default function router(services: Services) {
     return new Elysia({ prefix: "/images" }).post(
         "/upload",
-        ({ body, set }) => upload.POST(db, storage, body.image, set),
+        ({ body }) => upload.POST(services, body),
         {
             body: t.Object({
                 image: t.File(),

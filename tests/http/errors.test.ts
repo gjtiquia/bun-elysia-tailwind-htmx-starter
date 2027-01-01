@@ -10,7 +10,7 @@ for (const [environment, expected] of [
     ["staging", "Internal Server Error"],
 ] as const) {
     test(`unexpected errors with NODE_ENV=${environment ?? "(unset)"}`, async () => {
-        const { app } = await createTestAppAsync(environment);
+        const { app } = await createTestAppAsync({ environment });
         const error = new Error("private database detail");
         app.post("/reports/:id", () => {
             throw error;
@@ -31,7 +31,7 @@ for (const [environment, expected] of [
 }
 
 test("a thrown server status keeps its HTTP meaning without leaking the message", async () => {
-    const { app } = await createTestAppAsync("production");
+    const { app } = await createTestAppAsync({ environment: "production" });
     app.get("/reports", () => {
         throw status(503, "private details");
     });
@@ -44,7 +44,7 @@ test("a thrown server status keeps its HTTP meaning without leaking the message"
 });
 
 test("invalid server output is a failure, not a client validation error", async () => {
-    const { app } = await createTestAppAsync("production");
+    const { app } = await createTestAppAsync({ environment: "production" });
     app.get("/reports", () => ({ title: "private" }), {
         response: t.Object({ title: t.String({ minLength: 10 }) }),
     });

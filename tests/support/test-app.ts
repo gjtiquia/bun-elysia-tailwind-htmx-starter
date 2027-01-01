@@ -1,39 +1,65 @@
-import { createChat } from "../../src/features/realtime/chat";
-import { createAuth } from "../../src/features/auth/service";
-import type { Email } from "../../src/features/email/service";
 import { onTestFinished } from "bun:test";
-import router from "../../src/router";
-import { createLocalStorage } from "../../src/lib/bun-storage/local";
-import { createTestDatabaseAsync } from "./test-database";
+import { createServer as createMailbox } from "emulates/resend/server";
+import type { DatabaseService } from "../../src/db";
+import { createAuthService } from "../../src/features/auth/service";
+import {
+    createEmailService,
+    type EmailService,
+} from "../../src/features/email/service";
+import {
+    createChatService,
+    type ChatService,
+} from "../../src/features/realtime/chat";
+import {
+    createLocalStorageService,
+    type StorageService,
+} from "../../src/lib/bun-storage";
+import router, { type Services } from "../../src/router";
+import { createTestDatabaseServiceAsync } from "./test-database";
 import { createTestDirectory } from "./test-directory";
 
-export async function createTestAppAsync(
-    environment?: string,
-    options?: {
-        email: Email;
-        origin?: string;
-        trustedOrigins?: string[];
-        isRateLimitEnabled?: boolean;
-    },
-) {
-    const db = await createTestDatabaseAsync(createTestDirectory());
-    onTestFinished(() => db.$client.close());
+interface TestAppOptions {
+    environment?: string;
+    db?: DatabaseService;
+    storage?: StorageService;
+    chat?: ChatService;
+    email?: EmailService;
+    origin?: string;
+    trustedOrigins?: string[];
+    isRateLimitEnabled?: boolean;
+}
 
-    const storage = createLocalStorage(createTestDirectory());
-    const email = options?.email ?? {
-        sendAsync: async () => new Error("No test mailbox"),
-    };
-    const auth = createAuth(db, email, {
-        origin: options?.origin ?? "http://localhost",
+export async function createTestAppAsync(options: TestAppOptions = {}) {
+    const db =
+        options.db ??
+        (await createTestDatabaseServiceAsync(createTestDirectory()));
+    if (!options.db) onTestFinished(() => db.$client.close());
+
+    const storage =
+        options.storage ?? createLocalStorageService(createTestDirectory());
+    const chat = options.chat ?? createChatService();
+
+    let email = options.email;
+    let mailboxUrl: string | undefined;
+    if (!email) {
+        const mailbox = await createMailbox();
+        onTestFinished(() => mailbox.close());
+        mailboxUrl = mailbox.url;
+        email = createEmailService(
+            "re_fixture",
+            "starter@example.test",
+            mailboxUrl,
+        );
+    }
+
+    const auth = createAuthService(db, email, {
+        origin: options.origin ?? "http://localhost",
         secret: crypto.randomUUID(),
-        trustedOrigins: options?.trustedOrigins,
-        isRateLimitEnabled: options?.isRateLimitEnabled ?? false,
+        trustedOrigins: options.trustedOrigins,
+        isRateLimitEnabled: options.isRateLimitEnabled ?? false,
     });
-    const chat = createChat();
-    return {
-        app: router(db, storage, auth, chat, environment),
-        db,
-        storage,
-        chat,
-    };
+
+    const services: Services = { db, storage, auth, chat };
+    const app = router(services, options.environment);
+    return { app, services, mailboxUrl };
 }

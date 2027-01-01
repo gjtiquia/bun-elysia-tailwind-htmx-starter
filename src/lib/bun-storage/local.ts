@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { validateFileKey } from "./file-key";
 import { tryCatchAsync, tryCatchSync, type Result } from "../try-catch";
 
-export function createLocalStorage(directory: string) {
+export function createLocalStorageService(directory: string) {
     const root = resolve(directory);
 
     return {

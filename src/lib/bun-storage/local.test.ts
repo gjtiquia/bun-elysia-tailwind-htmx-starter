@@ -2,11 +2,11 @@ import { expect, onTestFinished, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createLocalStorage, deleteIfExistsAsync } from "./index";
+import { createLocalStorageService, deleteIfExistsAsync } from "./index";
 import { createFileResponseAsync } from "./file-response";
 
 test("use native file operations for any file type, including extensionless keys", async () => {
-    const storage = createLocalStorage(createTestDirectory());
+    const storage = createLocalStorageService(createTestDirectory());
     const { data: notes, error: notesError } = storage.file("notes.txt");
     if (notesError) throw notesError;
     await notes.write("hello");
@@ -31,7 +31,7 @@ test.each([
     ["webp", "image/webp"],
     ["pdf", "application/pdf"],
 ])("serves .%s bytes inline or as a download", async (extension, mime) => {
-    const storage = createLocalStorage(createTestDirectory());
+    const storage = createLocalStorageService(createTestDirectory());
     const key = `example.${extension}`;
     const { data: file, error } = storage.file(key);
     if (error) throw error;
@@ -57,7 +57,7 @@ test.each([
 });
 
 test("returns 404 before writing and after deletion", async () => {
-    const storage = createLocalStorage(createTestDirectory());
+    const storage = createLocalStorageService(createTestDirectory());
     const { data: file, error } = storage.file("report.pdf");
     if (error) throw error;
     const options = {
@@ -77,7 +77,7 @@ test("returns 404 before writing and after deletion", async () => {
 test("rejects traversal before opening a file outside the storage directory", async () => {
     const directory = createTestDirectory();
     const outside = Bun.file(join(directory, "notes.txt"));
-    const storage = createLocalStorage(join(directory, "data"));
+    const storage = createLocalStorageService(join(directory, "data"));
     await outside.write("untouched");
 
     for (const key of [
@@ -96,7 +96,7 @@ test("rejects traversal before opening a file outside the storage directory", as
 
 test("lists only direct regular files with safe keys", async () => {
     const directory = createTestDirectory();
-    const storage = createLocalStorage(directory);
+    const storage = createLocalStorageService(directory);
     mkdirSync(join(directory, "nested"));
     await Bun.write(join(directory, "nested", "deep.txt"), "");
     await Bun.write(join(directory, "notes.txt"), "");
@@ -113,7 +113,7 @@ test("lists only direct regular files with safe keys", async () => {
 test("lists a missing directory as empty but returns other errors", async () => {
     const directory = createTestDirectory();
     const missing = join(directory, "missing");
-    expect(await createLocalStorage(missing).listAsync()).toEqual({
+    expect(await createLocalStorageService(missing).listAsync()).toEqual({
         data: [],
         error: null,
     });
@@ -121,7 +121,7 @@ test("lists a missing directory as empty but returns other errors", async () => 
 
     const file = join(directory, "file");
     await Bun.write(file, "");
-    const { data, error } = await createLocalStorage(file).listAsync();
+    const { data, error } = await createLocalStorageService(file).listAsync();
     expect(data).toBeNull();
     expect(error).toBeInstanceOf(Error);
     expect(error).toHaveProperty("code", "ENOTDIR");

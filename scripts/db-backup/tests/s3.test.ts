@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { createServer } from "emulates/s3/server";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { createS3Storage } from "../../../src/lib/bun-storage";
+import { createS3StorageService } from "../../../src/lib/bun-storage";
 import { createBackupProject } from "../../../tests/support/backup-project";
 
 test("back up on one machine and inspect a separate copy using different S3 credentials", async () => {
@@ -92,7 +92,10 @@ test("list across S3 pages without crossing project or file prefixes", async () 
         secretAccessKey: "fixture-secret",
     };
     try {
-        const storage = createS3Storage({ ...options, prefix: "a/backups" });
+        const storage = createS3StorageService({
+            ...options,
+            prefix: "a/backups",
+        });
         const keys = Array.from(
             { length: 1001 },
             (_, i) =>
@@ -110,7 +113,7 @@ test("list across S3 pages without crossing project or file prefixes", async () 
 
         const name = "2027-01-01T00-00-00.000Z-12345678.sqlite";
         for (const prefix of ["a/files", "b/backups"]) {
-            const { data: file, error } = createS3Storage({
+            const { data: file, error } = createS3StorageService({
                 ...options,
                 prefix,
             }).file(name);

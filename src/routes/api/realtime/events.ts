@@ -1,9 +1,9 @@
-import type { Chat } from "../../../features/realtime/chat";
+import type { Services } from "../../../router";
 
-export function GET(chat: Chat, request: Request) {
+export function GET(request: Request, services: Services) {
     const id = crypto.randomUUID();
     const encoder = new TextEncoder();
-    const unsubscribe = () => chat.unsubscribe(id);
+    const unsubscribe = () => services.chat.unsubscribe(id);
     const stream = new ReadableStream({
         start(controller) {
             if (request.signal.aborted) {
@@ -13,7 +13,7 @@ export function GET(chat: Chat, request: Request) {
             request.signal.addEventListener("abort", unsubscribe, {
                 once: true,
             });
-            chat.subscribe(id, (messages) => {
+            services.chat.subscribe(id, (messages) => {
                 // Let a slow reader reconnect for a fresh snapshot instead of queuing stale snapshots.
                 if (controller.desiredSize === 0) {
                     unsubscribe();

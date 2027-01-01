@@ -1,11 +1,11 @@
 import { Html } from "@elysia/html";
-import type { Auth } from "../features/auth/service";
+import type { Services } from "../router";
 import { getSessionAsync } from "../features/auth/session";
 import { logger } from "../lib/logger";
 import { BaseLayout } from "../frontend/layouts/BaseLayout";
 
-export async function GET(auth: Auth, request: Request) {
-    const { data, error } = await getSessionAsync(auth, request);
+export async function GET(request: Request, services: Services) {
+    const { data, error } = await getSessionAsync(services.auth, request);
     if (error) {
         logger.error("Could not read session");
         return new Response("Account unavailable", {

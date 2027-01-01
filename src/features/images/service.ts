@@ -1,17 +1,17 @@
 import { desc, eq } from "drizzle-orm";
-import type { Database } from "../../db";
+import type { DatabaseService } from "../../db";
 import { imagesTable } from "../../db/schema";
 import { logger } from "../../lib/logger";
 import { tryCatchAsync, type Result } from "../../lib/try-catch";
 import {
     deleteIfExistsAsync,
-    type Storage,
+    type StorageService,
     type StorageFile,
 } from "../../lib/bun-storage";
 import { tryDetectImageExtensionAsync } from "./image-format";
 import { createImageKey, isImageKey } from "./image-key";
 
-export async function listImageMetadataAsync(db: Database) {
+export async function listImageMetadataAsync(db: DatabaseService) {
     const images = await db
         .select({
             filename: imagesTable.filename,
@@ -22,7 +22,7 @@ export async function listImageMetadataAsync(db: Database) {
     return images;
 }
 
-export async function listImagesAsync(db: Database) {
+export async function listImagesAsync(db: DatabaseService) {
     const images = await db
         .select()
         .from(imagesTable)
@@ -33,8 +33,8 @@ export async function listImagesAsync(db: Database) {
 type UploadImageError = "invalid-image" | Error;
 
 export async function uploadImageAsync(
-    db: Database,
-    storage: Storage,
+    db: DatabaseService,
+    storage: StorageService,
     file: File,
 ): Promise<Result<typeof imagesTable.$inferSelect, UploadImageError>> {
     const extension = await tryDetectImageExtensionAsync(file);
@@ -82,7 +82,7 @@ async function cleanupFailedUploadAsync(file: StorageFile) {
     }
 }
 
-export async function findImageKeyAsync(db: Database, id: number) {
+export async function findImageKeyAsync(db: DatabaseService, id: number) {
     const [image] = await db
         .select({ filename: imagesTable.filename })
         .from(imagesTable)

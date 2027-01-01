@@ -1,8 +1,8 @@
 import { Html } from "@elysia/html";
-import type { Database } from "../../../db";
+import type { DatabaseService } from "../../../db";
 import { readCountAsync } from "../service";
 
-export async function Counter({ db }: { db: Database }) {
+export async function Counter({ db }: { db: DatabaseService }) {
     const count = await readCountAsync(db);
     return (
         <section class="flex flex-col gap-2">

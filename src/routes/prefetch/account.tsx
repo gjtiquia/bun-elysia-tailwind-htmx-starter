@@ -1,12 +1,12 @@
 import { Html } from "@elysia/html";
-import type { Auth } from "../../features/auth/service";
+import type { Services } from "../../router";
 import { tryCatchAsync } from "../../lib/try-catch";
 import { logger } from "../../lib/logger";
 import { PrefetchLayout } from "../../features/prefetch/layouts/PrefetchLayout";
 
-export async function GET(auth: Auth, request: Request) {
+export async function GET(request: Request, services: Services) {
     const { data: session, error } = await tryCatchAsync(() =>
-        auth.api.getSession({
+        services.auth.api.getSession({
             headers: request.headers,
             query: { disableRefresh: true },
         }),

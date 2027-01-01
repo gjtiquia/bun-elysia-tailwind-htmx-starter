@@ -1,19 +1,24 @@
 import "dotenv/config";
-import { createLocalStorage, createS3Storage } from "./src/lib/bun-storage";
+import {
+    createLocalStorageService,
+    createS3StorageService,
+} from "./src/lib/bun-storage";
 import { requiredEnv } from "./src/lib/env";
 
-export function createAppStorage() {
+export function createAppStorageService() {
     const provider = process.env.APP_STORAGE ?? "local";
-    if (provider === "local") return createLocalStorage("data/files");
-    if (provider === "s3") return createS3Storage(readS3Options("files"));
+    if (provider === "local") return createLocalStorageService("data/files");
+    if (provider === "s3")
+        return createS3StorageService(readS3Options("files"));
 
     throw new Error("APP_STORAGE must be local or s3");
 }
 
-export function createBackupStorage() {
+export function createBackupStorageService() {
     const provider = process.env.BACKUP_STORAGE ?? "local";
-    if (provider === "local") return createLocalStorage("data/backups");
-    if (provider === "s3") return createS3Storage(readS3Options("backups"));
+    if (provider === "local") return createLocalStorageService("data/backups");
+    if (provider === "s3")
+        return createS3StorageService(readS3Options("backups"));
 
     throw new Error("BACKUP_STORAGE must be local or s3");
 }

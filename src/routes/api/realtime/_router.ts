@@ -1,5 +1,5 @@
 import { Elysia, t } from "elysia";
-import type { Chat } from "../../../features/realtime/chat";
+import type { Services } from "../../../router";
 import * as messages from "./messages";
 import * as events from "./events";
 
@@ -8,33 +8,29 @@ const message = t.Object({
     text: t.String(),
 });
 
-export default function router(chat: Chat) {
+export default function router(services: Services) {
     return new Elysia({ prefix: "/realtime" })
-        .get("/messages", () => messages.GET(chat))
-        .post(
-            "/messages",
-            ({ body }) => messages.POST(chat, body.clientKey, body.text),
-            {
-                body: message,
-                beforeHandle: checkOrigin,
-            },
-        )
-        .get("/events", ({ request }) => events.GET(chat, request))
+        .get("/messages", () => messages.GET(services))
+        .post("/messages", ({ body }) => messages.POST(services, body), {
+            body: message,
+            beforeHandle: checkOrigin,
+        })
+        .get("/events", ({ request }) => events.GET(request, services))
         .ws("/websocket", {
             beforeHandle: checkOrigin,
             body: message,
             open(ws) {
-                chat.subscribe(ws.id, (snapshot) => {
+                services.chat.subscribe(ws.id, (snapshot) => {
                     // Bun returns -1 for backpressure or 0 for a dropped send. Reconnect for the current room.
                     if (ws.send(snapshot) <= 0) ws.terminate();
                 });
             },
             message(ws, body) {
-                const error = chat.send(body.clientKey, body.text);
+                const error = services.chat.send(body.clientKey, body.text);
                 if (error) ws.close(1008, "Invalid message");
             },
             close(ws) {
-                chat.unsubscribe(ws.id);
+                services.chat.unsubscribe(ws.id);
             },
         });
 }

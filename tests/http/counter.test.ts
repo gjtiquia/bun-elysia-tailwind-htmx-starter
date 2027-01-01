@@ -29,8 +29,10 @@ test("increments persist from the HTML fragment to the JSON endpoint", async () 
 });
 
 test("an unexpected database failure is reported once, without sending details to the client", async () => {
-    const { app, db } = await createTestAppAsync("production");
-    await db.$client.execute("PRAGMA query_only = ON");
+    const { app, services } = await createTestAppAsync({
+        environment: "production",
+    });
+    await services.db.$client.execute("PRAGMA query_only = ON");
 
     using log = spyOn(logger, "error").mockImplementation(() => {});
     const response = await app.handle(

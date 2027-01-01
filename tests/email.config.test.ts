@@ -101,8 +101,8 @@ function startEmail(env: Record<string, string | undefined>, code = "") {
             "--no-env-file",
             "--eval",
             `
-                import { createEmailService } from ${JSON.stringify(configPath)};
-                const email = createEmailService();
+                import { createAppEmailService } from ${JSON.stringify(configPath)};
+                const email = createAppEmailService();
                 ${code}
             `,
         ],

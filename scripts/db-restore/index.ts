@@ -3,7 +3,7 @@ import { basename, dirname, resolve } from "node:path";
 import { requiredEnv } from "../../src/lib/env";
 import { logger } from "../../src/lib/logger";
 import { tryCatchAsync, tryCatchSync } from "../../src/lib/try-catch";
-import { createBackupStorage } from "../../storage.config";
+import { createBackupStorageService } from "../../storage.config";
 import { isBackupFilename, verifySnapshot } from "../db-backup/snapshot";
 import { createTemporarySnapshot } from "../db-backup/temporary-snapshot";
 import { restoreDatabaseAsync } from "./restore-database";
@@ -23,7 +23,7 @@ if (
 }
 
 const targetPath = resolve(output ?? requiredEnv("DB_FILE_NAME"));
-const storage = createBackupStorage();
+const storage = createBackupStorageService();
 const error = await restoreAsync();
 if (error) {
     logger.error("Database restore failed", error);

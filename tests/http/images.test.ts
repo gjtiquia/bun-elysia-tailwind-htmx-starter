@@ -4,9 +4,9 @@ import { logger } from "../../src/lib/logger";
 import { createTestAppAsync } from "../support/test-app";
 
 test("the image API lists existing metadata without reading stored files", async () => {
-    const { app, db } = await createTestAppAsync();
+    const { app, services } = await createTestAppAsync();
     const lastModifiedAt = new Date("2025-01-02T03:04:05Z");
-    await db.insert(imagesTable).values({
+    await services.db.insert(imagesTable).values({
         filename: "existing.png",
         originalFilename: "photo.png",
         createdAt: new Date(0),
@@ -33,7 +33,8 @@ test.each([
 ] as const)(
     "existing %s uploads still display and download",
     async (format, filename) => {
-        const { app, db, storage } = await createTestAppAsync();
+        const { app, services } = await createTestAppAsync();
+        const { db, storage } = services;
         const image = new Bun.Image(
             await Bun.file("tests/fixtures/pixel.png").bytes(),
         );
@@ -84,7 +85,8 @@ test("unknown and malformed image IDs return 404 for display and download", asyn
 });
 
 test("image IDs must be decimal digits, even when other formats would convert to an existing ID", async () => {
-    const { app, db, storage } = await createTestAppAsync();
+    const { app, services } = await createTestAppAsync();
+    const { db, storage } = services;
     const filename = `${crypto.randomUUID()}.png`;
     const { data: file, error } = storage.file(filename);
     if (error) throw error;
@@ -106,8 +108,11 @@ test("image IDs must be decimal digits, even when other formats would convert to
 });
 
 test("a storage failure is logged without exposing it to the browser", async () => {
-    const { app, db, storage } = await createTestAppAsync();
-    await db.insert(imagesTable).values({
+    const error = new Error("storage unavailable");
+    const { app, services } = await createTestAppAsync({
+        storage: { file: () => ({ data: null, error }) },
+    });
+    await services.db.insert(imagesTable).values({
         id: 1,
         filename: `${crypto.randomUUID()}.png`,
         originalFilename: "pixel.png",
@@ -115,8 +120,6 @@ test("a storage failure is logged without exposing it to the browser", async () 
         lastModifiedAt: new Date(0),
     });
 
-    const error = new Error("storage unavailable");
-    storage.file = () => ({ data: null, error });
     using log = spyOn(logger, "error").mockImplementation(() => {});
     const response = await app.handle(
         new Request("http://localhost/api/images/1"),
@@ -128,7 +131,8 @@ test("a storage failure is logged without exposing it to the browser", async () 
 });
 
 test("image routes never serve unrelated storage keys", async () => {
-    const { app, db, storage } = await createTestAppAsync();
+    const { app, services } = await createTestAppAsync();
+    const { db, storage } = services;
     const filename = `${crypto.randomUUID()}.html`;
     const { data: file, error } = storage.file(filename);
     if (error) throw error;
@@ -147,7 +151,7 @@ test("image routes never serve unrelated storage keys", async () => {
 });
 
 test("an upload returns only the new item; rejected files return only a retry form", async () => {
-    const { app, db } = await createTestAppAsync();
+    const { app, services } = await createTestAppAsync();
     const bytes = await Bun.file("tests/fixtures/pixel.png").bytes();
 
     async function uploadAsync(filename: string, expectedStatus: number) {
@@ -172,12 +176,12 @@ test("an upload returns only the new item; rejected files return only a retry fo
     expect(log).not.toHaveBeenCalled();
     expect(rejected).toContain('type="file"');
     expect(rejected).not.toContain("first.png");
-    expect(await db.$count(imagesTable)).toBe(1);
+    expect(await services.db.$count(imagesTable)).toBe(1);
 
     const accepted = await uploadAsync("second.png", 200);
     expect(accepted).toContain("second.png");
     expect(accepted).not.toContain("first.png");
-    expect(await db.$count(imagesTable)).toBe(2);
+    expect(await services.db.$count(imagesTable)).toBe(2);
 });
 
 test("malformed multipart data returns a 400 retry form", async () => {
@@ -197,8 +201,8 @@ test("malformed multipart data returns a 400 retry form", async () => {
 });
 
 test("a failed metadata insert returns a 500 retry form", async () => {
-    const { app, db } = await createTestAppAsync();
-    await db.$client.execute("PRAGMA query_only = ON");
+    const { app, services } = await createTestAppAsync();
+    await services.db.$client.execute("PRAGMA query_only = ON");
     const body = new FormData();
     body.set("image", Bun.file("tests/fixtures/pixel.png"), "private-name.png");
 
@@ -225,7 +229,7 @@ test("a failed metadata insert returns a 500 retry form", async () => {
 });
 
 test("a text field instead of a file returns a retry form without the gallery", async () => {
-    const { app, db } = await createTestAppAsync();
+    const { app, services } = await createTestAppAsync();
     const body = new FormData();
     body.set("image", "not a file");
     const response = await app.handle(
@@ -240,5 +244,5 @@ test("a text field instead of a file returns a retry form without the gallery", 
     expect(html).toContain('role="alert"');
     expect(html).toContain('type="file"');
     expect(html).not.toContain('id="gallery"');
-    expect(await db.select().from(imagesTable)).toHaveLength(0);
+    expect(await services.db.select().from(imagesTable)).toHaveLength(0);
 });

@@ -1,14 +1,14 @@
-import { createEmail } from "./src/features/email/service";
+import { createEmailService } from "./src/features/email/service";
 import { requiredEnv } from "./src/lib/env";
 import { logger } from "./src/lib/logger";
 
-export function createEmailService() {
+export function createAppEmailService() {
     const isDevelopment = process.env.NODE_ENV === "development";
     const delivery =
         process.env.EMAIL_DELIVERY ?? (isDevelopment ? "local" : "resend");
 
     if (isDevelopment && delivery === "local") {
-        return createEmail(
+        return createEmailService(
             "re_local",
             "starter@example.test",
             readResendEmulatorUrl(),
@@ -23,7 +23,7 @@ export function createEmailService() {
     const key = requiredEnv("RESEND_API_KEY");
     const from = requiredEnv("RESEND_FROM");
     if (isDevelopment) logger.warn("Real email enabled: sending via Resend");
-    return createEmail(key, from, "https://api.resend.com");
+    return createEmailService(key, from, "https://api.resend.com");
 }
 
 export function readResendEmulatorUrl() {

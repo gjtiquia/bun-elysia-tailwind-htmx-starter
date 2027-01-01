@@ -3,12 +3,12 @@ import { tryCatchAsync, type Result } from "../try-catch";
 
 export type { Result } from "../try-catch";
 
-export { createLocalStorage } from "./local";
-export { createS3Storage } from "./s3";
+export { createLocalStorageService } from "./local";
+export { createS3StorageService } from "./s3";
 
 export type StorageFile = BunFile | S3File;
 
-export type Storage = {
+export type StorageService = {
     file(key: string): Result<StorageFile>;
 };
 

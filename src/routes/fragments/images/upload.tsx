@@ -1,8 +1,6 @@
-import type { Context } from "elysia";
 import { Html } from "@elysia/html";
-import type { Database } from "../../../db";
+import type { Services } from "../../../router";
 import { logger } from "../../../lib/logger";
-import type { Storage } from "../../../lib/bun-storage";
 import { GalleryItem } from "../../../features/images/components/Gallery";
 import { ImageUploadForm } from "../../../features/images/components/ImageUploadForm";
 import { uploadImageAsync } from "../../../features/images/service";
@@ -12,22 +10,19 @@ export function renderValidationError() {
     return <ImageUploadForm error="Choose an image." />;
 }
 
-export async function POST(
-    db: Database,
-    storage: Storage,
-    file: File,
-    set: Context["set"],
-) {
-    const { data: image, error } = await uploadImageAsync(db, storage, file);
+export async function POST(services: Services, inputs: { image: File }) {
+    const { data: image, error } = await uploadImageAsync(
+        services.db,
+        services.storage,
+        inputs.image,
+    );
     if (error === "invalid-image") {
-        set.status = 422;
-        return <ImageUploadForm error={invalidImageMessage} />;
+        return retryForm(422, invalidImageMessage);
     }
 
     if (error) {
         logger.error("Image upload failed", error);
-        set.status = 500;
-        return <ImageUploadForm error="Could not save the image." />;
+        return retryForm(500, "Could not save the image.");
     }
 
     // HTMX 4 processes this template separately from the form swap.
@@ -44,4 +39,11 @@ export async function POST(
             </template>
         </>
     );
+}
+
+function retryForm(status: number, message: string) {
+    return new Response(String(<ImageUploadForm error={message} />), {
+        status,
+        headers: { "content-type": "text/html; charset=utf-8" },
+    });
 }

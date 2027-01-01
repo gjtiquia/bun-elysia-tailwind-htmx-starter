@@ -1,8 +1,8 @@
 import { isAPIError } from "better-auth/api";
 import { tryCatchAsync } from "../../lib/try-catch";
-import type { Auth } from "./service";
+import type { AuthService } from "./service";
 
-export async function getSessionAsync(auth: Auth, request: Request) {
+export async function getSessionAsync(auth: AuthService, request: Request) {
     const { data, error } = await tryCatchAsync(() =>
         auth.api.getSession({ headers: request.headers, returnHeaders: true }),
     );

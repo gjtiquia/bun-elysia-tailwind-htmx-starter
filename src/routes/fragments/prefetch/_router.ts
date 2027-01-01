@@ -1,9 +1,9 @@
 import { Elysia } from "elysia";
-import type { Database } from "../../../db";
+import type { Services } from "../../../router";
 import * as count from "./count";
 
-export default function router(db: Database) {
+export default function router(services: Services) {
     return new Elysia({ prefix: "/prefetch" }).get("/count", () =>
-        count.GET(db),
+        count.GET(services),
     );
 }

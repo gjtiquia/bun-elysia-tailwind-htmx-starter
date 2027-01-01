@@ -1,7 +1,7 @@
-import type { Database } from "../../db";
+import type { Services } from "../../router";
 import { readCountAsync } from "../../features/counter/service";
 
-export async function GET(db: Database) {
-    const count = await readCountAsync(db);
+export async function GET(services: Services) {
+    const count = await readCountAsync(services.db);
     return { count };
 }

@@ -1,8 +1,9 @@
 import { expect, onTestFinished, setSystemTime, spyOn, test } from "bun:test";
-import { createServer } from "emulates/resend/server";
-import { createEmail } from "../../src/features/email/service";
+import { verificationTable } from "../../src/db/schema";
 import { logger } from "../../src/lib/logger";
 import { createTestAppAsync } from "../support/test-app";
+import { createTestDatabaseServiceAsync } from "../support/test-database";
+import { createTestDirectory } from "../support/test-directory";
 
 const email = "alice@example.test";
 
@@ -279,6 +280,28 @@ test("reject missing or foreign origins before sending, consuming or revoking", 
     expect((await get("/account", cookie)).status).toBe(200);
 });
 
+test("sign-in uses the supplied database and email delivery together", async () => {
+    const db = await createTestDatabaseServiceAsync(createTestDirectory());
+    onTestFinished(() => db.$client.close());
+    const recipients: string[] = [];
+    const { app, services, mailboxUrl } = await createTestAppAsync({
+        db,
+        email: {
+            async sendAsync({ to }) {
+                recipients.push(to);
+                return null;
+            },
+        },
+    });
+
+    const response = await app.handle(createCodeRequest(email));
+    expect(response.status).toBe(200);
+    expect(mailboxUrl).toBeUndefined();
+    expect(recipients).toEqual([email]);
+    expect(services.db).toBe(db);
+    expect(await db.$count(verificationTable)).toBe(1);
+});
+
 test("a rejected email shows a safe retry rather than claiming success", async () => {
     const { post, mailboxUrl, messagesAsync } = await setupAsync();
     using log = spyOn(logger, "error").mockImplementation(() => {});
@@ -303,7 +326,8 @@ test("a rejected email shows a safe retry rather than claiming success", async (
 test("a throwing email hook cannot borrow another concurrent request's success", async () => {
     const started = Promise.withResolvers<void>();
     const finish = Promise.withResolvers<void>();
-    const { app } = await createTestAppAsync("production", {
+    const { app } = await createTestAppAsync({
+        environment: "production",
         email: {
             async sendAsync({ to }) {
                 if (to !== email) return null;
@@ -314,22 +338,10 @@ test("a throwing email hook cannot borrow another concurrent request's success",
         },
     });
     using log = spyOn(logger, "error").mockImplementation(() => {});
-    function send(address: string) {
-        return app.handle(
-            new Request("http://localhost" + sendPath, {
-                method: "POST",
-                headers: {
-                    origin: "http://localhost",
-                    "content-type": "application/json",
-                },
-                body: JSON.stringify({ email: address, type: "sign-in" }),
-            }),
-        );
-    }
 
-    const first = send(email);
+    const first = app.handle(createCodeRequest(email));
     await started.promise;
-    const second = await send("bob@example.test");
+    const second = await app.handle(createCodeRequest("bob@example.test"));
     finish.resolve();
     const failed = await first;
     expect(second.status).toBe(200);
@@ -403,6 +415,17 @@ test("the HTTP limiter counts send and resend together", async () => {
     expect(verified.status).toBe(200);
 });
 
+function createCodeRequest(address: string) {
+    return new Request("http://localhost" + sendPath, {
+        method: "POST",
+        headers: {
+            origin: "http://localhost",
+            "content-type": "application/json",
+        },
+        body: JSON.stringify({ email: address, type: "sign-in" }),
+    });
+}
+
 function readSessionCookie(response: Response) {
     const [cookie] = response.headers.getSetCookie();
     expect(cookie).toContain("HttpOnly");
@@ -415,20 +438,14 @@ async function setupAsync(
     origin = "http://localhost",
     trustedOrigins?: string[],
 ) {
-    const server = await createServer();
-    onTestFinished(() => server.close());
-    const mailboxUrl = server.url;
-    const delivery = createEmail(
-        "re_fixture",
-        "starter@example.test",
-        mailboxUrl,
-    );
-    const { app, db } = await createTestAppAsync("production", {
-        email: delivery,
+    const { app, services, mailboxUrl } = await createTestAppAsync({
+        environment: "production",
         isRateLimitEnabled,
         origin: trustedOrigins?.[0] ?? origin,
         trustedOrigins,
     });
+    if (!mailboxUrl) throw new Error("Missing test mailbox");
+
     function get(path: string, cookie = "") {
         return app.handle(new Request(origin + path, { headers: { cookie } }));
     }
@@ -473,5 +490,13 @@ async function setupAsync(
         expect(response.status).toBe(200);
         return readSessionCookie(response);
     }
-    return { get, post, signInAsync, sendAsync, messagesAsync, mailboxUrl, db };
+    return {
+        get,
+        post,
+        signInAsync,
+        sendAsync,
+        messagesAsync,
+        mailboxUrl,
+        db: services.db,
+    };
 }

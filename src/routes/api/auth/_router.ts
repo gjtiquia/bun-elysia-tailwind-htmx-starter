@@ -1,10 +1,11 @@
 import { Elysia } from "elysia";
-import type { Auth } from "../../../features/auth/service";
+import type { Services } from "../../../router";
 import { getSessionAsync } from "../../../features/auth/session";
 import { tryCatchAsync } from "../../../lib/try-catch";
 import { logger } from "../../../lib/logger";
 
-export default function router(auth: Auth) {
+export default function router(services: Services) {
+    const { auth } = services;
     const origins = auth.options.trustedOrigins ?? [auth.options.baseURL];
     return new Elysia({ prefix: "/auth" }).mount(async (request) => {
         // Require an exact browser origin even before the first cookie exists.

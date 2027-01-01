@@ -7,7 +7,7 @@ test.each(["index.ts", "index.mts"])(
         const messages = await lintSourceAsync(
             `src/frontend/scripts/${name}`,
             `
-        import type { Database } from "../../db";
+        import type { DatabaseService } from "../../db";
         import "../../db/schema";
         import "../../lib/bun-storage";
         import "../../../storage.config";

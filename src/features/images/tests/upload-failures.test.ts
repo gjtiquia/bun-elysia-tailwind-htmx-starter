@@ -2,9 +2,9 @@ import { expect, onTestFinished, spyOn, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createTestDirectory } from "../../../../tests/support/test-directory";
-import { createTestDatabaseAsync } from "../../../../tests/support/test-database";
+import { createTestDatabaseServiceAsync } from "../../../../tests/support/test-database";
 import { logger } from "../../../lib/logger";
-import { createLocalStorage } from "../../../lib/bun-storage/local";
+import { createLocalStorageService } from "../../../lib/bun-storage/local";
 import { listImagesAsync, uploadImageAsync } from "../service";
 
 const file = new File(
@@ -46,7 +46,7 @@ test("a failed write never deletes the destination", async () => {
 test("a failed metadata insert removes the new file, not earlier uploads", async () => {
     const db = await setupAsync();
     const directory = createTestDirectory();
-    const storage = createLocalStorage(directory);
+    const storage = createLocalStorageService(directory);
 
     const first = await uploadImageAsync(db, storage, file);
     if (first.error) throw first.error;
@@ -82,7 +82,7 @@ test("cleanup failure is logged without replacing the database failure", async (
 });
 
 async function setupAsync() {
-    const db = await createTestDatabaseAsync(createTestDirectory());
+    const db = await createTestDatabaseServiceAsync(createTestDirectory());
     onTestFinished(() => db.$client.close());
     return db;
 }

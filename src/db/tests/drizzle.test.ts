@@ -4,7 +4,7 @@ import { int, sqliteTable } from "drizzle-orm/sqlite-core";
 import { join } from "node:path";
 import { createTestDirectory } from "../../../tests/support/test-directory";
 import { tryCatchAsync } from "../../lib/try-catch";
-import { openDatabaseAsync, type Database } from "../index";
+import { openDatabaseAsync, type DatabaseService } from "../index";
 
 // These examples should still run after removing every application table.
 const scoresTable = sqliteTable("scores", {
@@ -155,7 +155,7 @@ test("overlapping the same writes with Promise.all rejects with SQLITE_BUSY even
     ]);
 });
 
-async function insertScoreAsync(db: Database, id: number) {
+async function insertScoreAsync(db: DatabaseService, id: number) {
     await db.transaction(async (tx) => {
         await tx.insert(scoresTable).values({ id, points: 0 });
     });

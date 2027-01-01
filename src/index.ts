@@ -1,15 +1,18 @@
 import "dotenv/config";
 import { createAuthConfig } from "../auth.config";
-import { createEmailService } from "../email.config";
-import { createAuth } from "./features/auth/service";
-import { createChat, startServerMessages } from "./features/realtime/chat";
-import { createDatabaseAsync } from "./db";
+import { createAppEmailService } from "../email.config";
+import { createAuthService } from "./features/auth/service";
+import {
+    createChatService,
+    startServerMessages,
+} from "./features/realtime/chat";
+import { createDatabaseServiceAsync } from "./db";
 import { requiredEnv } from "./lib/env";
 import { logger } from "./lib/logger";
 import { getDevelopmentHosts } from "./features/server/dev-hosts";
 import { listenOnHosts, listenOnPort } from "./features/server/listen";
-import router from "./router";
-import { createAppStorage } from "../storage.config";
+import router, { type Services } from "./router";
+import { createAppStorageService } from "../storage.config";
 
 const environment = process.env.NODE_ENV;
 const devHosts =
@@ -19,10 +22,11 @@ const devHosts =
 
 const dbFilename = requiredEnv("DB_FILE_NAME");
 
-const storage = createAppStorage();
-const email = createEmailService();
+const storage = createAppStorageService();
+const email = createAppEmailService();
 
-const { data: db, error: dbError } = await createDatabaseAsync(dbFilename);
+const { data: db, error: dbError } =
+    await createDatabaseServiceAsync(dbFilename);
 if (dbError) {
     logger.error("Database startup failed", dbError);
     process.exit(1);
@@ -41,7 +45,7 @@ if (!process.env.VERSION) {
 // for invalidating static file cache
 logger.log("🦊 VERSION:", process.env.VERSION);
 
-const chat = createChat();
+const chat = createChatService();
 const preferredPort = Number(process.env.PORT ?? 3000);
 const serverError = listenOnPort(
     preferredPort,
@@ -51,9 +55,11 @@ const serverError = listenOnPort(
             `http://127.0.0.1:${port}`,
         ];
         const authConfig = createAuthConfig(port, origins);
-        const auth = createAuth(db, email, authConfig);
+        const auth = createAuthService(db, email, authConfig);
+        const services: Services = { db, storage, auth, chat };
+
         listenOnHosts(port, devHosts?.listeners ?? ["127.0.0.1"], () =>
-            router(db, storage, auth, chat, environment),
+            router(services, environment),
         );
         logger.log(`🦊 Elysia is running at ${origins.join(", ")}`);
     },

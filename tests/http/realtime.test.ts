@@ -1,4 +1,5 @@
 import { expect, spyOn, test } from "bun:test";
+import { createChatService } from "../../src/features/realtime/chat";
 import { createTestAppAsync } from "../support/test-app";
 
 test("only same-origin visitors can submit valid plain text", async () => {
@@ -39,7 +40,7 @@ test("only same-origin visitors can submit valid plain text", async () => {
 });
 
 test("a browser can post through the HTTPS reverse proxy", async () => {
-    const { app } = await createTestAppAsync("production");
+    const { app } = await createTestAppAsync({ environment: "production" });
     const response = await app.handle(
         new Request("http://127.0.0.1/api/realtime/messages", {
             method: "POST",
@@ -59,9 +60,10 @@ test("a browser can post through the HTTPS reverse proxy", async () => {
 });
 
 test("an event stream starts with history, receives new posts and detaches on cancel", async () => {
-    const { app, chat } = await createTestAppAsync();
-    using unsubscribe = spyOn(chat, "unsubscribe");
+    const chat = createChatService();
     chat.sendRandomNumber();
+    const { app } = await createTestAppAsync({ chat });
+    using unsubscribe = spyOn(chat, "unsubscribe");
     const response = await app.handle(
         new Request("http://localhost/api/realtime/events"),
     );
@@ -86,8 +88,8 @@ test("an event stream starts with history, receives new posts and detaches on ca
 });
 
 test("an already disconnected event stream leaves no subscriber", async () => {
-    const { app, chat } = await createTestAppAsync();
-    using subscribe = spyOn(chat, "subscribe");
+    const { app, services } = await createTestAppAsync();
+    using subscribe = spyOn(services.chat, "subscribe");
     const request = new Request("http://localhost/api/realtime/events", {
         signal: AbortSignal.abort(),
     });

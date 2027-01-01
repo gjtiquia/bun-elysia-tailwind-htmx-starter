@@ -9,6 +9,19 @@ In production the listener is on loopback, but auth uses the public HTTPS origin
 Read required settings with [requiredEnv](../src/lib/env/index.ts) there. Pass typed values to constructors, not `process.env`.
 Missing or blank required settings throw. For database and server failures, log the error and exit at the call site.
 
+## Pass dependencies to routes
+
+[Startup](../src/index.ts) builds [Services](../src/router.ts). Pass the same object through routers to HTTP handlers.
+Match service types and factories: `ChatService` and `createChatService()`.
+Keep `Async` last (`createDatabaseServiceAsync`) and field names short (`services.db`).
+Even for one dependency, the [router](../src/routes/fragments/counter/_router.ts) calls `increment.POST(services)`.
+The [handler](../src/routes/fragments/counter/increment.tsx) calls `incrementCountAsync(services.db)`.
+Give features and components only what they use. Handlers like `health.GET()` need nothing.
+
+Order handler parameters as `request`, `services`, `inputs`. Omit any you don't need.
+Use the native `Request`. Group [route-specific values](../src/routes/api/images/%5Bid%5D.ts) in one `inputs` object.
+Keep Elysia's context in `_router.ts`. Pass validated bodies directly as `inputs` instead of parsing the request again.
+
 ## Follow a click
 
 [Counter](../src/features/counter/components/Counter.tsx) renders the initial value.
@@ -135,6 +148,10 @@ Use the smallest test that can catch the regression.
 [Choose where the test belongs](../CODE_CONVENTIONS.md#tests) by what it covers, not how long it is.
 Test HTTP contracts in [tests/http/](../tests/http/health.test.ts) through the full router, not by importing handlers.
 Keep shared helpers like the [isolated test app](../tests/support/test-app.ts) in `tests/support/`.
+Use `const { app, services } = await createTestAppAsync()` or [override storage](../tests/http/images.test.ts) with
+`createTestAppAsync({ storage })`.
+Auth uses the selected database and email delivery. By default, mail goes to an isolated local mailbox.
+If you supply a database, close it yourself.
 Use `bun test` for the fast feedback loop, including which data a fragment returns.
 Use [Playwright](../tests/browser/) when the browser must decode a file, apply an HTMX swap or download a response.
 [What worked in Happy DOM and what still needed Chromium](experiments/happy-dom.md).
@@ -145,6 +162,7 @@ Browser tests use OS-assigned app and mailbox ports. Set `BROWSER_TEST_PORT` onl
 ## Remove an example
 
 Start with the feature folder and follow its imports. The examples are ordinary routes, not plugins.
+If the feature owns a field in `Services`, remove it there, at startup and in the HTTP and browser fixtures.
 
 - Remove the navigation and home links, then its page, API and fragment routes and registrations.
   Counter also owns `/api/count`. Keep `/api/health` when removing `/api/images/health`.
@@ -159,13 +177,14 @@ Start with the feature folder and follow its imports. The examples are ordinary 
   `src/routes/fragments/prefetch/`, both browser initializers, the main link, registrations and prefetch tests.
   The browser sign-in helper still serves the Account tests.
 - To remove Real-time, delete its feature, page and API folders, links, registrations, browser initializer and tests.
-  Follow `bun run inspect createChat` to remove the shared room and its timer from startup and test fixtures.
+  Follow `bun run inspect createChatService` to remove the shared room and its timer from startup and test fixtures.
 - Keep [completed migrations](../migrations/README.md) independent of feature code. Retiring a page doesn't retire database history.
 - Check table consumers with `bun run inspect counterTable` or `bun run inspect imagesTable`.
   The [database cookbook](../src/db/tests/drizzle.test.ts) owns its own table. Storage doesn't need the gallery.
   Keep `test:s3` with storage. Its [download check](../tests/browser/storage.browser.ts) doesn't need the gallery.
   Backups can use S3 even without uploads. Backup tests and local mail also use `emulates`.
-- To remove sign-in, follow `bun run inspect createAuth`. Remove its startup settings, router registration, account navigation,
+- To remove sign-in, follow `bun run inspect createAuthService`.
+  Remove its startup settings, router registration, account navigation,
   [account](../src/routes/account.tsx), [sign-in](../src/routes/sign-in.tsx) and [auth mount](../src/routes/api/auth/).
   Remove the sign-in, change-email and account initializers from [the browser entry](../src/frontend/scripts/index.ts).
   Remove the [feature](../src/features/auth/), config and Better Auth dependency.

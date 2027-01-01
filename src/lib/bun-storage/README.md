@@ -3,8 +3,8 @@
 Copy `bun-storage/` and [try-catch/](../try-catch/index.ts) into the same parent directory, including their tests.
 No other packages or starter configuration are required.
 
-- `createLocalStorage(directory)` opens native `BunFile` handles under the given directory.
-- `createS3Storage({ endpoint, region, bucket, prefix, accessKeyId, secretAccessKey })` opens native `S3File` handles.
+- `createLocalStorageService(directory)` opens native `BunFile` handles under the given directory.
+- `createS3StorageService({ endpoint, region, bucket, prefix, accessKeyId, secretAccessKey })` opens native `S3File` handles.
   Pass `prefix: ""` for the bucket root, or a path such as `backups/daily`. Invalid prefixes throw at construction.
 - `file(key)` returns `{ data, error }`. Check `error` before using the handle.
   A key is one filename, not a path: ASCII letters, digits, underscores, hyphens, and internal dots.
@@ -19,9 +19,9 @@ No other packages or starter configuration are required.
 An application can choose its directory in a `storage.config.ts` file. The package doesn't look for one.
 
 ```ts
-import { createLocalStorage } from "./lib/bun-storage";
+import { createLocalStorageService } from "./lib/bun-storage";
 
-const storage = createLocalStorage("data/files");
+const storage = createLocalStorageService("data/files");
 const { data: file, error } = storage.file("notes.txt");
 if (error) throw error;
 await file.write("hello");

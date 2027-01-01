@@ -33,8 +33,8 @@ export function createDatabaseProject(schema?: string) {
             [
                 "--eval",
                 `
-            import { createDatabaseAsync } from ${databaseModule};
-            const { data, error } = await createDatabaseAsync(${JSON.stringify(filename)});
+            import { createDatabaseServiceAsync } from ${databaseModule};
+            const { data, error } = await createDatabaseServiceAsync(${JSON.stringify(filename)});
             if (error) throw error;
             data.$client.close();
         `,

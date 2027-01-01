@@ -1,13 +1,14 @@
 import { Html } from "@elysia/html";
-import type { Database } from "../db";
+import type { DatabaseService } from "../db";
+import type { Services } from "../router";
 import { Counter } from "../features/counter/components/Counter";
 import { BaseLayout } from "../frontend/layouts/BaseLayout";
 
-export function GET(db: Database) {
-    return <CounterPage db={db} />;
+export function GET(services: Services) {
+    return <CounterPage db={services.db} />;
 }
 
-function CounterPage({ db }: { db: Database }) {
+function CounterPage({ db }: { db: DatabaseService }) {
     return (
         <BaseLayout title="Starter - Counter">
             <main class="flex flex-col gap-4 p-4">

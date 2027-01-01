@@ -1,10 +1,11 @@
 import { ESLintUtils, type TSESLint } from "@typescript-eslint/utils";
 import ts from "typescript";
+import { hasValidHandlerParameters } from "./handler-parameters";
 import { httpMethods } from "./http-methods";
 import { classifyRouteFile } from "./route-tree";
 
 export const handlerExports: TSESLint.RuleModule<
-    "missingHandler" | "pageMethod"
+    "missingHandler" | "pageMethod" | "parameters"
 > = {
     meta: {
         type: "problem",
@@ -12,6 +13,8 @@ export const handlerExports: TSESLint.RuleModule<
         messages: {
             missingHandler:
                 "Export a named HTTP handler here, or move this helper out of src/routes/.",
+            parameters:
+                "Use request: Request, services: Services, inputs: { ... } in that order. Omit unused parameters.",
             pageMethod:
                 "Page handlers only export GET. Move {{method}} to an API or fragment route.",
         },
@@ -43,16 +46,27 @@ export const handlerExports: TSESLint.RuleModule<
                     if (!declaration) continue;
 
                     const type = checker.getTypeOfSymbol(exported);
-                    if (!type.getCallSignatures().length) continue;
+                    const signatures = type.getCallSignatures();
+                    if (!signatures.length) continue;
 
                     hasHandler = true;
+                    const handler =
+                        services.tsNodeToESTreeNodeMap.get(declaration);
                     if (isPage && exported.name !== "GET") {
                         context.report({
-                            node: services.tsNodeToESTreeNodeMap.get(
-                                declaration,
-                            ),
+                            node: handler,
                             messageId: "pageMethod",
-                            data: { method: exported.name },
+                        });
+                    }
+                    if (
+                        signatures.some(
+                            (signature) =>
+                                !hasValidHandlerParameters(signature, checker),
+                        )
+                    ) {
+                        context.report({
+                            node: handler,
+                            messageId: "parameters",
                         });
                     }
                 }

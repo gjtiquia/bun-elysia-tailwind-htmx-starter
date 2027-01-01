@@ -33,8 +33,8 @@ test("only the counter shell is reusable, not the value", async () => {
 });
 
 test("images are rendered from current metadata without the upload controls", async () => {
-    const { app, db } = await createTestAppAsync();
-    await db.insert(imagesTable).values({
+    const { app, services } = await createTestAppAsync();
+    await services.db.insert(imagesTable).values({
         filename: "sample.png",
         originalFilename: "a & b.png",
         createdAt: new Date(0),

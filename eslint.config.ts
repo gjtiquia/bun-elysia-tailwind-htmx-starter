@@ -14,9 +14,12 @@ import {
 } from "./eslint/imports/browser-imports.config";
 import { infrastructureImportsConfig } from "./eslint/imports/infrastructure-imports.config";
 import { noAppImports } from "./eslint/imports/no-app-imports.rule";
+import { noServicesImports } from "./eslint/imports/no-services-imports.rule";
 import { productionImportsConfig } from "./eslint/imports/production-imports.config";
 import { handlerExports } from "./eslint/routes/handler-exports.rule";
 import { routeResponses } from "./eslint/routes/route-responses.rule";
+import { handlerContext } from "./eslint/routes/handler-context.config";
+import { serviceNames } from "./eslint/routes/service-names.config";
 import { handlerNames } from "./eslint/routes/handler-names.config";
 import { routerImportsConfig } from "./eslint/routes/router-imports.config";
 import { routerPrefix } from "./eslint/routes/router-prefix.rule";
@@ -30,6 +33,7 @@ export const starterRules = {
     "named-query-result": namedQueryResult,
     "no-error-response": noErrorResponse,
     "no-app-imports": noAppImports,
+    "no-services-imports": noServicesImports,
     "handler-exports": handlerExports,
     "route-responses": routeResponses,
     "router-prefix": routerPrefix,
@@ -37,6 +41,7 @@ export const starterRules = {
 };
 
 const restrictedSyntax = [noRawCatch, asyncNaming, environmentDump];
+const routeSyntax = [...restrictedSyntax, handlerNames];
 const tests = ["**/*.test.*", "**/tests/**"];
 const source = [
     "{src,scripts,migrations,eslint}/**/*.{ts,tsx,mts,cts}",
@@ -86,6 +91,10 @@ const config: Config = [
         rules: { "starter/named-query-result": "error" },
     },
     {
+        files: ["src/{db,features,frontend}/**/*.{ts,tsx,mts,cts}"],
+        rules: { "starter/no-services-imports": "error" },
+    },
+    {
         files: ["src/lib/**/*.{ts,tsx,mts,cts}"],
         rules: { "starter/no-app-imports": "error" },
     },
@@ -93,18 +102,27 @@ const config: Config = [
         files: ["src/routes/**/*.{ts,tsx,mts,cts}"],
         ignores: tests,
         rules: {
+            "no-restricted-syntax": ["error", ...routeSyntax],
+            "starter/route-responses": "error",
+        },
+    },
+    {
+        files: ["src/router.ts"],
+        rules: {
             "no-restricted-syntax": [
                 "error",
                 ...restrictedSyntax,
-                handlerNames,
+                serviceNames,
             ],
-            "starter/route-responses": "error",
         },
     },
     {
         files: ["src/routes/**/*.{ts,tsx,mts,cts}"],
         ignores: [...tests, "src/routes/**/_router.{ts,tsx,mts,cts}"],
-        rules: { "starter/handler-exports": "error" },
+        rules: {
+            "starter/handler-exports": "error",
+            "no-restricted-syntax": ["error", ...routeSyntax, handlerContext],
+        },
     },
     {
         files: ["src/routes/**/_router.{ts,tsx,mts,cts}"],

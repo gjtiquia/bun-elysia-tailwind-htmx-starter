@@ -1,7 +1,11 @@
 import { Resend } from "resend";
 import { tryCatchAsync } from "../../lib/try-catch";
 
-export function createEmail(apiKey: string, from: string, baseUrl: string) {
+export function createEmailService(
+    apiKey: string,
+    from: string,
+    baseUrl: string,
+) {
     const resend = new Resend(apiKey, { baseUrl });
 
     async function sendAsync(message: {
@@ -22,4 +26,4 @@ export function createEmail(apiKey: string, from: string, baseUrl: string) {
     return { sendAsync };
 }
 
-export type Email = ReturnType<typeof createEmail>;
+export type EmailService = ReturnType<typeof createEmailService>;

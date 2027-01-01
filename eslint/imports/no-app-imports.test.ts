@@ -13,7 +13,7 @@ test.each(["index.ts", "index.test.ts", "tests/example.ts"])(
             import "bun";
             import "./internal";
             import somePackage from "external-package";
-            import type { Database } from "${root}/src/db";
+            import type { DatabaseService } from "${root}/src/db";
             export * from "${root}/src/features/counter/service";
             export { default as router } from "${root}/src/router";
             import "${root}/src/routes";

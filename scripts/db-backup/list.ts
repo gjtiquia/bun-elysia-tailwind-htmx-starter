@@ -1,8 +1,8 @@
 import { logger } from "../../src/lib/logger";
-import { createBackupStorage } from "../../storage.config";
+import { createBackupStorageService } from "../../storage.config";
 import { isBackupFilename } from "./snapshot";
 
-const storage = createBackupStorage();
+const storage = createBackupStorageService();
 const { data: filenames, error } = await storage.listAsync();
 if (error) {
     logger.error("Could not list database backups", error);

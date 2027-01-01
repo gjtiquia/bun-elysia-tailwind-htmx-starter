@@ -51,23 +51,23 @@ test("search root configuration exports and their consumers", async () => {
     await Bun.write(join(cwd, "tsconfig.json"), "{}");
     await Bun.write(
         join(cwd, "storage.config.ts"),
-        'export function createBackupStorage() { return "local"; }',
+        'export function createBackupStorageService() { return "local"; }',
     );
     await Bun.write(
         join(cwd, "scripts/backup.ts"),
-        'import { createBackupStorage } from "../storage.config"; createBackupStorage();',
+        'import { createBackupStorageService } from "../storage.config"; createBackupStorageService();',
     );
     await Bun.write(
         join(cwd, "storage.config.test.ts"),
-        'import { createBackupStorage } from "./storage.config"; createBackupStorage();',
+        'import { createBackupStorageService } from "./storage.config"; createBackupStorageService();',
     );
     await Bun.write(
         join(cwd, "migrations/20260102030405-move-files/01-copy.ts"),
-        'import { createBackupStorage } from "../../storage.config"; createBackupStorage();',
+        'import { createBackupStorageService } from "../../storage.config"; createBackupStorageService();',
     );
     const report = await Bun.$`bun ${entry} storage.config.ts`.cwd(cwd).text();
     expect(report).toContain(
-        "storage.config.ts#createBackupStorage (production files: 2)",
+        "storage.config.ts#createBackupStorageService (production files: 2)",
     );
     expect(report).toContain("value scripts/backup.ts ×1");
     expect(report).toContain(

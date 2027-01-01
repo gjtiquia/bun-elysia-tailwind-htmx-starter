@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
-import type { Database } from "../../db";
+import type { DatabaseService } from "../../db";
 import { counterTable } from "../../db/schema";
 
 const counterId = 1;
 
-export async function readCountAsync(db: Database): Promise<number> {
+export async function readCountAsync(db: DatabaseService): Promise<number> {
     const [row] = await db
         .select({ count: counterTable.count })
         .from(counterTable)
@@ -13,7 +13,9 @@ export async function readCountAsync(db: Database): Promise<number> {
     return row?.count ?? 0;
 }
 
-export async function incrementCountAsync(db: Database): Promise<number> {
+export async function incrementCountAsync(
+    db: DatabaseService,
+): Promise<number> {
     const count = await db.transaction(async (tx) => {
         const [row] = await tx
             .select()

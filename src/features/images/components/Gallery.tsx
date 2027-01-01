@@ -1,8 +1,8 @@
 import { Html } from "@elysia/html";
-import type { Database, imagesTable } from "../../../db";
+import type { DatabaseService, imagesTable } from "../../../db";
 import { listImagesAsync } from "../service";
 
-export async function Gallery({ db }: { db: Database }) {
+export async function Gallery({ db }: { db: DatabaseService }) {
     const images = await listImagesAsync(db);
     return (
         <section class="flex flex-col gap-2">
